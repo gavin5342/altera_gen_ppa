@@ -73,3 +73,23 @@ module example_block #(
   - Avoid non-synthesizable constructs (e.g. `#` delays, `initial` blocks for reset logic unless explicitly targeting FPGA power-up initialization, dynamic arrays, classes, `fork`/`join`) in synthesizable modules.
   - Keep simulation-only code and testbenches strictly separated from synthesizable RTL.
   - Use explicit bit widths on literals and expressions to avoid Quartus width-mismatch warnings.
+
+## Results, Plots & Documentation
+
+- Results are published as Markdown in `docs/results.md`, rendered by GitHub. Do not add a GitHub Pages site unless explicitly requested.
+- All plots are generated with **Python / matplotlib** by scripts in `docs/scripts/`, and written to `docs/img/`. Never hand-edit generated plots or tables; regenerate them.
+- Use the non-interactive backend (`matplotlib.use("Agg")`) so scripts run headless.
+- **Always save every plot as two SVGs, a light and a dark variant**, named `<name>_light.svg` and `<name>_dark.svg`:
+  - Light: `plt.style.use("default")`, white background (`facecolor="white"`).
+  - Dark: `plt.style.use("dark_background")`, with a background matching GitHub dark mode (`facecolor="#0d1117"`).
+  - Never save with a transparent background; it makes one of the two themes unreadable.
+- Make SVG output reproducible so unchanged data gives an unchanged file: set `plt.rcParams["svg.hashsalt"] = "altera_gen_ppa"` and pass `metadata={"Date": None}` to `savefig`.
+- Embed plots in Markdown with a `<picture>` element so GitHub shows the variant matching the reader's theme:
+  ```html
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="img/fmax_by_family_dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="img/fmax_by_family_light.svg">
+    <img alt="Fmax by family" src="img/fmax_by_family_light.svg">
+  </picture>
+  ```
+  Paths are relative to the Markdown file. Always include the `<img>` fallback (light variant) with meaningful `alt` text.
