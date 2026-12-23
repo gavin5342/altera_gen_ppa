@@ -17,7 +17,7 @@ See `README.md` for the functional specification.
 
 ## Tools
 
-- **Quartus:** Quartus Prime Lite Edition 25.1std.0 (Build 1129). MAX V is not supported by Quartus Prime Pro; do not use Pro-only files, flows, or settings.
+- **Quartus:** Quartus Prime Lite Edition 25.1std.0 (Build 1129). MAX V is not supported by Quartus Prime Pro; do not use Pro-only files, flows, or settings. As a Lite project, only the `search*` tools of `quartus-mcp` may be used (see root `AGENTS.md`).
 - **Simulator:** Questa Altera FPGA Edition-64 2025.2. Simulation scripts live in `sim/` and run with `sim/gen/` as the working directory. Testbenches may use non-synthesizable SystemVerilog 2012 that Questa supports.
 - Quartus Lite/Standard supports only a subset of SystemVerilog 2012. Keep synthesizable RTL to plain constructs (`logic`, `always_ff`, `always_comb`, `localparam`, `typedef enum`); avoid interfaces, packages, and other features unless a Lite compile has confirmed they work.
 - The required skills below were verified against Quartus Prime Pro on Agilex 5. Their methods apply here, but specific message and Design Assistant rule IDs may differ in Quartus Lite; check the Lite compile reports rather than assuming the Pro IDs.
