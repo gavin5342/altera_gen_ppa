@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Creates the pulse_cnt Quartus project in synth/gen/, compiles it, and fails if
+# Creates the pulse_cnt Quartus project in synth/gen/, compiles it, runs the
+# Power Analyzer (output_files/pulse_cnt.pow.summary), and fails if
 # any SDC constraint did not bind, any path is unconstrained, or any clock
 # domain has negative slack.
 # Requires QUARTUS_ROOTDIR (see README.md).
@@ -15,6 +16,7 @@ cd gen
 "$quartus_bin/quartus_sh" -t ../create_project.tcl
 "$quartus_bin/quartus_sh" --flow compile pulse_cnt 2>&1 | tee compile.log
 "$quartus_bin/quartus_sta" -t ../sta_report.tcl 2>&1 | tee sta_report.log
+"$quartus_bin/quartus_pow" pulse_cnt 2>&1 | tee power.log
 
 fail=0
 check_zero() {

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Compiles and runs the pulse_cnt testbench in Questa, with sim/gen/ as the working directory.
+# Runs the testbench for WIDTH = 8 and WIDTH = 15.
 # Requires QUESTA_ROOTDIR and SALT_LICENSE_SERVER (see README.md).
 set -euo pipefail
 
@@ -13,6 +14,9 @@ cd gen
 
 [ -d work ] || "$questa_bin/vlib" work
 "$questa_bin/vlog" -sv -lint -timescale 1ns/1ps ../../src/pulse_cnt.sv ../../tb/pulse_cnt_tb.sv
-"$questa_bin/vsim" -c pulse_cnt_tb -do "run -all; quit -f" | tee sim.log
+: > sim.log
+for width in 8 15; do
+    "$questa_bin/vsim" -c -gWIDTH=$width pulse_cnt_tb -do "run -all; quit -f" | tee -a sim.log
+done
 
-grep -q "TEST PASSED" sim.log
+[ "$(grep -c "TEST PASSED" sim.log)" -eq 2 ]

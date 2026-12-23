@@ -17,6 +17,13 @@ set_global_assignment -name RESERVE_ALL_UNUSED_PINS "AS INPUT TRI-STATED"
 
 set_global_assignment -name SYSTEMVERILOG_FILE ../../src/pulse_cnt.sv
 
+# Power Analyzer conditions used for docs/results.md: typical device, Tj = 70 C.
+# Input toggle rates use the Quartus default (12.5%), propagated vectorlessly.
+set_global_assignment -name POWER_AUTO_COMPUTE_TJ OFF
+set_global_assignment -name POWER_TJ_VALUE 70
+set_global_assignment -name POWER_USE_DEVICE_CHARACTERISTICS TYPICAL
+set_global_assignment -name POWER_DEFAULT_INPUT_IO_TOGGLE_RATE "12.5%"
+
 foreach pin {sys_clk pulse_in cs_n miso} {
     set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to $pin
 }
