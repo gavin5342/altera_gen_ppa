@@ -1,7 +1,7 @@
-# Reports clocks and per-domain worst slack for pulse_cnt.
+# Reports clocks and per-domain worst slack for pulse_cnt_5m2210.
 # Run from synth/gen/ with: quartus_sta -t ../sta_report.tcl
 
-project_open pulse_cnt
+project_open pulse_cnt_5m2210
 create_timing_netlist
 read_sdc
 update_timing_netlist

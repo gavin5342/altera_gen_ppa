@@ -1,9 +1,9 @@
-# Creates the multi_adder Quartus project in the current directory.
+# Creates the multi_adder_5m40 Quartus project in the current directory.
 # Run from synth/gen/ (build.sh does this). This script is the tracked source of
 # the .qsf; the generated .qpf/.qsf in synth/gen/ are not tracked.
 # Paths are relative to synth/gen/.
 
-project_new multi_adder -overwrite
+project_new multi_adder_5m40 -overwrite
 
 set_global_assignment -name FAMILY "MAX V"
 set_global_assignment -name DEVICE 5M40ZM64C4
@@ -16,6 +16,11 @@ set_global_assignment -name NUM_PARALLEL_PROCESSORS ALL
 set_global_assignment -name RESERVE_ALL_UNUSED_PINS "AS INPUT TRI-STATED"
 
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../../multi_adder/src/multi_adder.sv
+
+# Design parameters for this build.
+set_parameter -name WIDTH 8
+set_parameter -name NUM_ADDERS 4
+set_parameter -name NUM_OUTPUTS 4
 
 # Power Analyzer conditions used for docs/results.md: typical device, Tj = 70 C.
 # data_i is random data in the benchmark, so each input bit toggles on half the
@@ -30,7 +35,7 @@ foreach pin {sys_clk data_i[*] msb_o[*]} {
 }
 
 # Pin locations are chosen by the Fitter for now. To back-annotate, copy the
-# chosen locations from output_files/multi_adder.pin into lines here:
+# chosen locations from output_files/multi_adder_5m40.pin into lines here:
 #   set_location_assignment PIN_<n> -to <port>
 
 # SDC_FILE must stay last: Quartus reads SDC files in .qsf order.

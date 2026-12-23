@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Copy power from Quartus Power Analyzer reports into docs/data/families.csv.
 
-For each family whose `power_project` column names a project directory (relative
-to the repository root), reads <project>/synth/gen/output_files/<name>.pow.summary
-and <name>.pow.rpt and writes:
-  - total_power_smallest_mw: Total Thermal Power Dissipation
-  - static_power_smallest_uw: sum over supplies of static current x supply voltage
+For each family, the `power_project_smallest` and `power_project_largest` columns
+name the build directories (relative to the repository root) for the smallest and
+largest device. For each one set, reads
+<project>/synth/gen/output_files/<name>.pow.summary and <name>.pow.rpt and writes
+the matching `_smallest` / `_largest` columns:
+  - total_power_*_mw: Total Thermal Power Dissipation
+  - static_power_*_uw: sum over supplies of static current x supply voltage
     (VCCINT from "Current Drawn from Voltage Supply", VCCIO from
     "VCCIO Supply Current Drawn by Voltage")
-Build the project first (synth/build.sh), then run:
+Build the projects first (synth/build.sh), then run:
     .venv/bin/python docs/scripts/collect_power.py
     .venv/bin/python docs/scripts/gen_results.py
 """
@@ -61,14 +63,15 @@ def main():
         fields = reader.fieldnames
         rows = list(reader)
     for row in rows:
-        project = row["power_project"].strip()
-        if not project:
-            continue
-        total = total_power_mw(REPO / project)
-        static = static_power_uw(REPO / project)
-        row["total_power_smallest_mw"] = f"{total:g}"
-        row["static_power_smallest_uw"] = f"{static:.0f}"
-        print(f"{row['family']}: {project} total {total:g} mW, static {static:.0f} uW")
+        for size in ("smallest", "largest"):
+            project = row[f"power_project_{size}"].strip()
+            if not project:
+                continue
+            total = total_power_mw(REPO / project)
+            static = static_power_uw(REPO / project)
+            row[f"total_power_{size}_mw"] = f"{total:g}"
+            row[f"static_power_{size}_uw"] = f"{static:.0f}"
+            print(f"{row['family']} {size}: {project} total {total:g} mW, static {static:.0f} uW")
     with CSV_PATH.open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fields, lineterminator="\n")
         writer.writeheader()

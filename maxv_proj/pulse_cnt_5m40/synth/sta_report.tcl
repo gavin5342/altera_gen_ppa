@@ -1,7 +1,7 @@
-# Reports clocks and per-domain worst slack for multi_adder.
+# Reports clocks and per-domain worst slack for pulse_cnt_5m40.
 # Run from synth/gen/ with: quartus_sta -t ../sta_report.tcl
 
-project_open multi_adder
+project_open pulse_cnt_5m40
 create_timing_netlist
 read_sdc
 update_timing_netlist

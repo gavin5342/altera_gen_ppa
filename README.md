@@ -18,17 +18,17 @@ A few representative designs, each with its own testbench, are built for several
 |---|---|
 | [`pulse_cnt/`](pulse_cnt/) | Design: pulse width counter read over SPI (RTL, testbench, simulation) |
 | [`multi_adder/`](multi_adder/) | Design: chain of registered adders for the energy-per-add benchmark (RTL, testbench, simulation) |
-| [`maxv_proj/`](maxv_proj/) | MAX V builds of the designs: Quartus Prime Lite scripts only |
+| [`maxv_proj/`](maxv_proj/) | MAX V builds of the designs for the 5M40 and 5M2210 (`<design>_5m40/`, `<design>_5m2210/`): Quartus Prime Lite scripts only |
 | [`docs/`](docs/) | Results page, data, plots and the scripts that generate them |
 
-Designs are family-independent: RTL and testbenches live once at the top level, and each `<family>_proj/<design>/synth/` builds that RTL for one device, setting the design's parameters as needed.
+Designs are family-independent: RTL and testbenches live once at the top level, and each `<family>_proj/<design>_<device>/synth/` builds that RTL for one device, setting the design's parameters as needed.
 
 ## Tool setup
 Before running the scripts, set these environment variables for your machine:
 
 | Variable | Used by | Example |
 | --- | --- | --- |
-| `QUARTUS_ROOTDIR` | `<family>_proj/<design>/synth/build.sh` | `/opt/altera/qlite_25_1/quartus` |
+| `QUARTUS_ROOTDIR` | `<family>_proj/<design>_<device>/synth/build.sh` | `/opt/altera/qlite_25_1/quartus` |
 | `QUESTA_ROOTDIR` | `<design>/sim/run.sh` | `/opt/altera/qpro/questa_fe` |
 | `SALT_LICENSE_SERVER` | `<design>/sim/run.sh` (Questa license) | `1717@licserver` |
 
@@ -53,7 +53,8 @@ Plots and tables are generated, never hand-edited. To refresh them after changin
 ```bash
 source setup_env.sh
 python3 -m venv .venv && .venv/bin/pip install -r docs/scripts/requirements.txt   # first time only
-maxv_proj/multi_adder/synth/build.sh           # compile, timing and power for each power_project in the CSV
+maxv_proj/multi_adder_5m40/synth/build.sh      # compile, timing and power for each power_project_* build in the CSV
+maxv_proj/multi_adder_5m2210/synth/build.sh
 .venv/bin/python docs/scripts/collect_power.py # copy total and static power from the power reports into the CSV
 .venv/bin/python docs/scripts/gen_results.py   # regenerate the table in results.md and the SVG plots
 ```

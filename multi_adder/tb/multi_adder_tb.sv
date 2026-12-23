@@ -2,7 +2,8 @@
 
 module multi_adder_tb #(
     parameter int WIDTH      = 8,
-    parameter int NUM_ADDERS = 4
+    parameter int NUM_ADDERS  = 4,
+    parameter int NUM_OUTPUTS = NUM_ADDERS
 );
 
     localparam time CLK_PERIOD = 20ns;
@@ -11,7 +12,7 @@ module multi_adder_tb #(
 
     logic                  sys_clk = 1'b0;
     logic [WIDTH-1:0]      data_i  = '0;
-    logic [NUM_ADDERS-1:0] msb_o;
+    logic [NUM_OUTPUTS-1:0] msb_o;
     int                    errors  = 0;
     int                    checks  = 0;
 
@@ -22,7 +23,8 @@ module multi_adder_tb #(
 
     multi_adder #(
         .WIDTH      (WIDTH),
-        .NUM_ADDERS (NUM_ADDERS)
+        .NUM_ADDERS  (NUM_ADDERS),
+        .NUM_OUTPUTS (NUM_OUTPUTS)
     ) dut (
         .sys_clk (sys_clk),
         .data_i  (data_i),
@@ -30,8 +32,8 @@ module multi_adder_tb #(
     );
 
     // After the rising edge that samples sampled[0], adder k holds the sum of
-    // sampled[0] .. sampled[k+1].
-    function automatic logic [NUM_ADDERS-1:0] expected_msbs();
+    // sampled[0] .. sampled[k+1]; msb_o carries the last NUM_OUTPUTS of them.
+    function automatic logic [NUM_OUTPUTS-1:0] expected_msbs();
         logic [WIDTH-1:0] sum;
         logic [NUM_ADDERS-1:0] msbs;
         sum = sampled[0];
@@ -39,11 +41,11 @@ module multi_adder_tb #(
             sum     = sum + sampled[k + 1];
             msbs[k] = sum[WIDTH-1];
         end
-        return msbs;
+        return msbs[NUM_ADDERS-1 -: NUM_OUTPUTS];
     endfunction
 
     task automatic clock_and_check(input logic [WIDTH-1:0] value);
-        logic [NUM_ADDERS-1:0] expected;
+        logic [NUM_OUTPUTS-1:0] expected;
         @(posedge sys_clk);
         sampled.push_front(data_i);
         if (sampled.size() > NUM_ADDERS + 1) void'(sampled.pop_back());
@@ -61,7 +63,7 @@ module multi_adder_tb #(
     endtask
 
     initial begin
-        $display("multi_adder_tb: WIDTH=%0d NUM_ADDERS=%0d", WIDTH, NUM_ADDERS);
+        $display("multi_adder_tb: WIDTH=%0d NUM_ADDERS=%0d NUM_OUTPUTS=%0d", WIDTH, NUM_ADDERS, NUM_OUTPUTS);
 
         // Directed: all zeros, all ones (overflow wraps), then alternating.
         repeat (NUM_ADDERS + 4) clock_and_check('0);

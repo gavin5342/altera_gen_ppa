@@ -2,14 +2,14 @@
 
 ## Project Overview
 
-Family-independent, parameterizable chain of registered adders, used to measure power with every adder busy on every clock. This directory holds the RTL (`src/`), testbench (`tb/`) and Questa simulation (`sim/`); Quartus builds for each family are in `<family>_proj/multi_adder/` (currently `maxv_proj/multi_adder/`).
+Family-independent, parameterizable chain of registered adders, used to measure power with every adder busy on every clock. This directory holds the RTL (`src/`), testbench (`tb/`) and Questa simulation (`sim/`); Quartus builds are in `<family>_proj/multi_adder_<device>/` (currently `maxv_proj/multi_adder_5m40/` and `maxv_proj/multi_adder_5m2210/`).
 Inherits all language, coding, clock/reset, and Quartus synthesis rules from the repository root `AGENTS.md`.
 See `README.md` for the functional specification.
 
 ## Design Priority
 
 - The purpose is to measure power and Fmax for `NUM_ADDERS` × `WIDTH`-bit adds per clock. Keep exactly one `WIDTH`-bit adder per stage, every adder registered, and add no features or control logic beyond what `README.md` specifies.
-- Do not let synthesis remove or merge adders: every adder must drive an output (`msb_o`).
+- Do not let synthesis remove or merge adders: the last adder must always drive an output (`msb_o`), which keeps every earlier adder in the chain. Use `NUM_OUTPUTS` when a device has fewer pins than adders.
 - Keep the RTL portable across families: no vendor primitives or family-specific attributes. Size each family's build with the `WIDTH` and `NUM_ADDERS` parameters.
 
 ## Deviations from Root Rules

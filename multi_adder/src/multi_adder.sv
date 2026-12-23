@@ -1,16 +1,17 @@
 `default_nettype none
 
 // Chain of NUM_ADDERS registered WIDTH-bit adders summing the most recent input
-// vectors; outputs the MSB of each adder. See README.md.
+// vectors; outputs the MSB of the last NUM_OUTPUTS adders. See README.md.
 // No reset: datapath only, outputs are valid NUM_ADDERS + 1 clocks after the
 // inputs start toggling.
 module multi_adder #(
     parameter int WIDTH      = 8,
-    parameter int NUM_ADDERS = 4
+    parameter int NUM_ADDERS  = 4,
+    parameter int NUM_OUTPUTS = NUM_ADDERS
 ) (
     input  wire logic                  sys_clk,
     input  wire logic [WIDTH-1:0]      data_i,
-    output logic      [NUM_ADDERS-1:0] msb_o
+    output logic      [NUM_OUTPUTS-1:0] msb_o
 );
 
     logic [WIDTH-1:0]                  data_q;
@@ -30,9 +31,11 @@ module multi_adder #(
             sum_q[k] <= sum_q[k-1] + data_i;
     end
 
+    // Every adder feeds the next, so driving pins from only the last adders
+    // still keeps all of them; this saves pins on large devices.
     always_comb begin
-        for (int k = 0; k < NUM_ADDERS; k++)
-            msb_o[k] = sum_q[k][WIDTH-1];
+        for (int j = 0; j < NUM_OUTPUTS; j++)
+            msb_o[j] = sum_q[NUM_ADDERS-NUM_OUTPUTS+j][WIDTH-1];
     end
 
 endmodule

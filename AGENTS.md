@@ -30,9 +30,9 @@ Designs are family-independent and live at the repository root. Each FPGA family
 | - | - gen/              # simulation output - compiled libraries, logs. pwd of Questa should be here for sim
 <family>_proj/            # e.g. maxv_proj/
 | - AGENTS.md             # family/device and Quartus edition rules
-| - <design>/
+| - <design>_<device>/    # e.g. pulse_cnt_5m40/; Quartus project name = directory name
 | - | - README.md         # device, build, power settings, pins
-| - | - synth/            # Quartus scripts; create_project.tcl references ../../../../<design>/src/
+| - | - synth/            # Quartus scripts; create_project.tcl references ../../../../<design>/src/ and sets parameters
 | - | - | - gen/          # output directory for reports, db and programming files
 ```
 

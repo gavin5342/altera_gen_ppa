@@ -2,19 +2,21 @@
 
 ## Overview
 
-Quartus builds of the family-independent designs (`../<design>/`) for the **Altera MAX V** CPLD/FPGA family. Each `maxv_proj/<design>/` holds only `README.md` and `synth/`; RTL, testbenches and simulation stay in `../<design>/`. Do not copy or fork RTL into this directory; if MAX V needs different behaviour, parameterize the design.
+Quartus builds of the family-independent designs (`../<design>/`) for the **Altera MAX V** CPLD/FPGA family. Each build directory `maxv_proj/<design>_<device>/` (e.g. `pulse_cnt_5m40`, `multi_adder_5m2210`) holds only `README.md` and `synth/`; RTL, testbenches and simulation stay in `../<design>/`. Do not copy or fork RTL into this directory; if MAX V needs different behaviour, parameterize the design.
 Inherits all rules from the repository root `AGENTS.md`.
 
 ## Device & Pins
 
-- Target device: **5M40ZM64C4N** (40 LEs), unless a build's `README.md` says otherwise.
+- Devices: **5M40ZM64C4N** (40 LEs, 4 LABs, 30 I/O) builds are suffixed `_5m40`; **5M2210ZF256C4N** (2210 LEs, 221 LABs, 203 I/O) builds are suffixed `_5m2210`.
+- Each build sets the design's parameters explicitly with `set_parameter` in `synth/create_project.tcl`, and its Quartus project is named after the build directory so reports from different builds never share a name.
+- Size large-device builds to use 80-100% of the LEs while still meeting the 50 MHz constraint, and record the trial fits in the build's `README.md`.
 - **Pin locations** are left unassigned so Quartus chooses them. Do not add `set_location_assignment` lines until the chosen pins are back-annotated. Do set `IO_STANDARD "3.3-V LVCMOS"` on every pin.
 - Power Analyzer settings live in `synth/create_project.tcl`: typical device, Tj = 70 °C, and an input toggle rate stated in the build's `README.md`.
 
 ## Tools
 
 - **Quartus:** Quartus Prime Lite Edition 25.1std.0 (Build 1129). MAX V is not supported by Quartus Prime Pro; do not use Pro-only files, flows, or settings. As a Lite project, only the `search*` tools of `quartus-mcp` may be used (see root `AGENTS.md`).
-- Quartus Lite/Standard supports only a subset of SystemVerilog 2012. Keep synthesizable RTL to plain constructs (`logic`, `always_ff`, `always_comb`, `localparam`, `typedef enum`); avoid interfaces, packages, and other features unless a Lite compile has confirmed they work.
+- Quartus Lite/Standard supports only a subset of SystemVerilog 2012. Keep synthesizable RTL to plain constructs (`logic`, `always_ff`, `always_comb`, `localparam`, `typedef enum`); avoid interfaces, packages, and other features unless a Lite compile has confirmed they work. Generate loops need the `generate`/`endgenerate` keywords and a `genvar` declared before the loop; Lite rejects `for (genvar i = ...)` and loops without `generate`, although Questa accepts both.
 - The required skills below were verified against Quartus Prime Pro on Agilex 5. Their methods apply here, but specific message and Design Assistant rule IDs may differ in Quartus Lite; check the Lite compile reports rather than assuming the Pro IDs.
 
 ## Required Skills

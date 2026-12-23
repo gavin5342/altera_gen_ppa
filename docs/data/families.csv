@@ -1,2 +1,2 @@
-family,year,process_nm,le_smallest,le_largest,fmax_mhz,static_power_smallest_uw,static_power_largest_uw,total_power_smallest_mw,total_power_largest_mw,package_w_mm,package_h_mm,logic_density_le_per_mm2,adds_per_clock_smallest,adds_per_clock_largest,power_project
-MAX V,2010,180,40,2210,50,69,,18.74,,4.5,4.5,,4,,maxv_proj/multi_adder
+family,year,process_nm,le_smallest,le_largest,fmax_mhz,static_power_smallest_uw,static_power_largest_uw,total_power_smallest_mw,total_power_largest_mw,package_w_mm,package_h_mm,logic_density_le_per_mm2,adds_per_clock_smallest,adds_per_clock_largest,power_project_smallest,power_project_largest
+MAX V,2010,180,40,2210,50,69,7050,18.74,389.28,4.5,4.5,,4,221,maxv_proj/multi_adder_5m40,maxv_proj/multi_adder_5m2210

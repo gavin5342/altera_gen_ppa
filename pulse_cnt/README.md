@@ -6,8 +6,12 @@ This project is a pulse width counter. It is family-independent: the RTL, testbe
 | Parameter | Default | Description |
 | --- | --- | --- |
 | `WIDTH` | 15 | Width of the counter, the storage register and an SPI transaction |
+| `NUM_CHANNELS` | 1 | Number of independent pulse counter channels |
 
-The testbench is run for `WIDTH` = 8 and 15.
+The testbench is run for `WIDTH` = 8 and 15 with one channel, and `WIDTH` = 15 with 3 channels.
+
+## Channels
+Each channel is a complete pulse width counter with its own `pulse_in[c]` and `miso[c]`. All channels share `sys_clk` and `cs_n`, so one SPI transaction reads every channel in parallel, one bit per clock on each `miso[c]`. Everything below describes one channel.
 
 ## Clock and reset
  - `sys_clk` is a 50 MHz free-running oscillator (20 ns period, 1 count = 20 ns).
@@ -46,19 +50,20 @@ pulse_in is double-registered for metastability
  - `miso` is tri-stated while `cs_n` is high.
 
 ## Simulate
-`sim/run.sh` compiles `src/` and `tb/` in Questa from `sim/gen/`, runs the testbench for `WIDTH` = 8 and 15, and passes if both runs print `TEST PASSED`. It needs `QUESTA_ROOTDIR` and `SALT_LICENSE_SERVER`; see [Tool setup](../README.md#tool-setup) in the root README.
+`sim/run.sh` compiles `src/` and `tb/` in Questa from `sim/gen/`, runs the testbench for `WIDTH` = 8 and 15 with one channel and for `WIDTH` = 15 with 3 channels, and passes if every run prints `TEST PASSED`. With several channels, channel c gets a pulse one cycle longer than channel c-1, so a crossed or shared channel reads the wrong value. It needs `QUESTA_ROOTDIR` and `SALT_LICENSE_SERVER`; see [Tool setup](../README.md#tool-setup) in the root README.
 
 ## Builds
 
-| Family | Device | Build |
-| --- | --- | --- |
-| MAX V | 5M40ZM64C4N | [`maxv_proj/pulse_cnt`](../maxv_proj/pulse_cnt/) |
+| Family | Device | Parameters | Build |
+| --- | --- | --- | --- |
+| MAX V | 5M40ZM64C4N | `WIDTH` = 15, `NUM_CHANNELS` = 1 | [`maxv_proj/pulse_cnt_5m40`](../maxv_proj/pulse_cnt_5m40/) |
+| MAX V | 5M2210ZF256C4N | `WIDTH` = 15, `NUM_CHANNELS` = 50 | [`maxv_proj/pulse_cnt_5m2210`](../maxv_proj/pulse_cnt_5m2210/) |
 
 ## Ports
 
 | Port | Direction | Description |
 | --- | --- | --- |
 | `sys_clk` | input | 50 MHz system clock, also the SPI clock |
-| `pulse_in` | input | Asynchronous pulse to measure |
-| `cs_n` | input | SPI chip select, active low |
-| `miso` | output (tri-state) | SPI data out |
+| `pulse_in[NUM_CHANNELS-1:0]` | input | Asynchronous pulse to measure, one per channel |
+| `cs_n` | input | SPI chip select, active low, shared by all channels |
+| `miso[NUM_CHANNELS-1:0]` | output (tri-state) | SPI data out, one per channel |

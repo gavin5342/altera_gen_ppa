@@ -7,6 +7,7 @@ This project is a parameterizable chain of adders. It keeps every adder busy on 
 | --- | --- | --- |
 | `WIDTH` | 8 | Width of the input vector and of every adder |
 | `NUM_ADDERS` | 4 | Number of adders |
+| `NUM_OUTPUTS` | `NUM_ADDERS` | Number of adders, counted from the last, whose MSB drives a pin |
 
 ## Clock and reset
  - `sys_clk` is a 50 MHz free-running oscillator.
@@ -19,7 +20,8 @@ This project is a parameterizable chain of adders. It keeps every adder busy on 
    - adder 1: V(n) + V(n-1) + V(n-2)
    - adder `NUM_ADDERS`-1: V(n) + V(n-1) + ... + V(n-`NUM_ADDERS`)
  - Every adder is `WIDTH` bits wide and wraps on overflow (modulo 2^`WIDTH`).
- - `msb_o[k]` is the MSB (bit `WIDTH`-1) of adder k. It is the only output, so the adders are not optimized away while using few pins.
+ - `msb_o[j]` is the MSB (bit `WIDTH`-1) of adder `NUM_ADDERS`-`NUM_OUTPUTS`+j, so with the default `NUM_OUTPUTS` = `NUM_ADDERS`, `msb_o[k]` is the MSB of adder k. The MSBs are the only outputs, so the adders are not optimized away while using few pins.
+ - Every adder feeds the next, so the last adder depends on all of them. On devices with fewer I/O pins than adders, set `NUM_OUTPUTS` lower: only the last adders drive pins, and none are removed.
  - Latency: one register stage. After a rising edge, `msb_o` includes the vector sampled on that edge as its newest term, V(n).
 
 ### Implementation
@@ -28,13 +30,14 @@ The chain is built in transposed form: adder 0 adds V(n), taken straight from th
 Resources: `NUM_ADDERS` × `WIDTH` LEs for the adders (each adder register packs into its own LE) plus `WIDTH` registers for V(n-1). For the defaults that is 32 + 8 = 40 LEs, exactly the MAX V 5M40Z. `data_i` is not registered before the adders because that would need another `WIDTH` LEs; as a result the input delay of `data_i` counts against the pin-to-adder-register path.
 
 ## Simulate
-`sim/run.sh` compiles `src/` and `tb/` in Questa from `sim/gen/` and runs the testbench for the default parameters, `WIDTH=2 NUM_ADDERS=1` and `WIDTH=10 NUM_ADDERS=5`. It passes if every run prints `TEST PASSED`. The testbench compares `msb_o` against a model of the sums for directed (all zeros, all ones, alternating) and random input vectors. It needs `QUESTA_ROOTDIR` and `SALT_LICENSE_SERVER`; see [Tool setup](../README.md#tool-setup) in the root README.
+`sim/run.sh` compiles `src/` and `tb/` in Questa from `sim/gen/` and runs the testbench for the default parameters, `WIDTH=2 NUM_ADDERS=1`, `WIDTH=10 NUM_ADDERS=5` and `WIDTH=8 NUM_ADDERS=20 NUM_OUTPUTS=3`. It passes if every run prints `TEST PASSED`. The testbench compares `msb_o` against a model of the sums for directed (all zeros, all ones, alternating) and random input vectors. It needs `QUESTA_ROOTDIR` and `SALT_LICENSE_SERVER`; see [Tool setup](../README.md#tool-setup) in the root README.
 
 ## Builds
 
-| Family | Device | Build |
-| --- | --- | --- |
-| MAX V | 5M40ZM64C4N | [`maxv_proj/multi_adder`](../maxv_proj/multi_adder/) |
+| Family | Device | Parameters | Build |
+| --- | --- | --- | --- |
+| MAX V | 5M40ZM64C4N | `WIDTH` = 8, `NUM_ADDERS` = 4, `NUM_OUTPUTS` = 4 | [`maxv_proj/multi_adder_5m40`](../maxv_proj/multi_adder_5m40/) |
+| MAX V | 5M2210ZF256C4N | `WIDTH` = 8, `NUM_ADDERS` = 221, `NUM_OUTPUTS` = 16 | [`maxv_proj/multi_adder_5m2210`](../maxv_proj/multi_adder_5m2210/) |
 
 ## Ports
 
@@ -42,4 +45,4 @@ Resources: `NUM_ADDERS` × `WIDTH` LEs for the adders (each adder register packs
 | --- | --- | --- |
 | `sys_clk` | input | 50 MHz system clock |
 | `data_i[WIDTH-1:0]` | input | Input vector, synchronous to `sys_clk` |
-| `msb_o[NUM_ADDERS-1:0]` | output | MSB of each adder |
+| `msb_o[NUM_OUTPUTS-1:0]` | output | MSB of each of the last `NUM_OUTPUTS` adders |
