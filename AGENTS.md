@@ -89,7 +89,7 @@ module example_block #(
   - Light: `plt.style.use("default")`, white background (`facecolor="white"`).
   - Dark: `plt.style.use("dark_background")`, with a background matching GitHub dark mode (`facecolor="#0d1117"`).
   - Never save with a transparent background; it makes one of the two themes unreadable.
-- Make SVG output reproducible so unchanged data gives an unchanged file: set `plt.rcParams["svg.hashsalt"] = "altera_gen_ppa"` and pass `metadata={"Date": None}` to `savefig`.
+- Make SVG output reproducible so unchanged data gives an unchanged file: set `svg.hashsalt` to `"altera_gen_ppa"` and pass `metadata={"Date": None}` to `savefig`. Set the salt *inside* the style context (`with plt.style.context(style), plt.rc_context({"svg.hashsalt": "altera_gen_ppa"}):`) because `plt.style.use("default")` resets it.
 - Embed plots in Markdown with a `<picture>` element so GitHub shows the variant matching the reader's theme:
   ```html
   <picture>

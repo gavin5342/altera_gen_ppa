@@ -23,6 +23,17 @@ The results page is plain Markdown rendered by GitHub, no GitHub Pages site is r
 |---|---|
 | `docs/results.md` | Results page: tables and embedded plots |
 | `docs/img/` | Generated plots, as SVG in light and dark variants |
+| `docs/data/families.csv` | Per-family data: datasheet values entered by hand, total and static power copied from Quartus reports |
 | `docs/scripts/` | Python/matplotlib scripts that generate the plots and tables |
 
-Plots are generated, never hand-edited: re-run the scripts after re-synthesising a project and commit the updated SVGs and `results.md` together.
+Plots and tables are generated, never hand-edited. To refresh them after changing a design:
+
+```bash
+source setup_env.sh
+python3 -m venv .venv && .venv/bin/pip install -r docs/scripts/requirements.txt   # first time only
+maxv_proj/multi_adder/synth/build.sh           # compile, timing and power for each power_project in the CSV
+.venv/bin/python docs/scripts/collect_power.py # copy total and static power from the power reports into the CSV
+.venv/bin/python docs/scripts/gen_results.py   # regenerate the table in results.md and the SVG plots
+```
+
+Commit the updated CSV, SVGs and `results.md` together.

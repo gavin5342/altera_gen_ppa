@@ -1,6 +1,10 @@
 # Machine-specific tool environment
 setup_env.sh
 
+# Python virtual environment (pip install -r docs/scripts/requirements.txt)
+.venv/
+__pycache__/
+
 # Generated simulation and synthesis outputs (sim/gen/, synth/gen/)
 gen/
 

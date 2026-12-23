@@ -1,0 +1,83 @@
+`default_nettype none
+
+module multi_adder_tb #(
+    parameter int WIDTH      = 8,
+    parameter int NUM_ADDERS = 4
+);
+
+    localparam time CLK_PERIOD = 20ns;
+    localparam time DRIVE_SKEW = 5ns;
+    localparam int  NUM_VECTORS = 2000;
+
+    logic                  sys_clk = 1'b0;
+    logic [WIDTH-1:0]      data_i  = '0;
+    logic [NUM_ADDERS-1:0] msb_o;
+    int                    errors  = 0;
+    int                    checks  = 0;
+
+    // Values of data_i sampled at each rising edge, newest first.
+    logic [WIDTH-1:0]      sampled[$];
+
+    always #(CLK_PERIOD / 2) sys_clk = ~sys_clk;
+
+    multi_adder #(
+        .WIDTH      (WIDTH),
+        .NUM_ADDERS (NUM_ADDERS)
+    ) dut (
+        .sys_clk (sys_clk),
+        .data_i  (data_i),
+        .msb_o   (msb_o)
+    );
+
+    // After the rising edge that samples sampled[0], adder k holds the sum of
+    // sampled[0] .. sampled[k+1].
+    function automatic logic [NUM_ADDERS-1:0] expected_msbs();
+        logic [WIDTH-1:0] sum;
+        logic [NUM_ADDERS-1:0] msbs;
+        sum = sampled[0];
+        for (int k = 0; k < NUM_ADDERS; k++) begin
+            sum     = sum + sampled[k + 1];
+            msbs[k] = sum[WIDTH-1];
+        end
+        return msbs;
+    endfunction
+
+    task automatic clock_and_check(input logic [WIDTH-1:0] value);
+        logic [NUM_ADDERS-1:0] expected;
+        @(posedge sys_clk);
+        sampled.push_front(data_i);
+        if (sampled.size() > NUM_ADDERS + 1) void'(sampled.pop_back());
+        #DRIVE_SKEW;
+        if (sampled.size() == NUM_ADDERS + 1) begin
+            expected = expected_msbs();
+            checks++;
+            if (msb_o !== expected) begin
+                if (errors < 10)
+                    $error("msb_o = %b, expected %b", msb_o, expected);
+                errors++;
+            end
+        end
+        data_i = value;
+    endtask
+
+    initial begin
+        $display("multi_adder_tb: WIDTH=%0d NUM_ADDERS=%0d", WIDTH, NUM_ADDERS);
+
+        // Directed: all zeros, all ones (overflow wraps), then alternating.
+        repeat (NUM_ADDERS + 4) clock_and_check('0);
+        repeat (NUM_ADDERS + 4) clock_and_check('1);
+        for (int i = 0; i < 2 * NUM_ADDERS + 4; i++)
+            clock_and_check(i[0] ? '1 : '0);
+
+        repeat (NUM_VECTORS) clock_and_check(WIDTH'($urandom()));
+
+        if (errors == 0 && checks > NUM_VECTORS)
+            $display("TEST PASSED (%0d checks)", checks);
+        else
+            $display("TEST FAILED: %0d error(s) in %0d checks", errors, checks);
+        $finish;
+    end
+
+endmodule
+
+`default_nettype wire
