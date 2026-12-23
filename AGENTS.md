@@ -45,17 +45,18 @@ project/
 ### 2. Explicit Port Direction and Type in Port Lists
 - Use ANSI-style module headers and **explicitly declare both the direction and data type for every port** in the port list.
 - Never rely on implicit types or inherited direction/type from a preceding port.
+- Declare inputs as `input wire logic`. With `` `default_nettype none `` an `input logic` port has no net type, and Questa rejects it (`vlog-2892`). Outputs driven by `always_ff`/`always_comb` or a single `assign` use `output logic`. Quartus Lite 25.1std accepts both forms.
 
 ```systemverilog
 module example_block #(
     parameter int WIDTH = 8
 ) (
-    input  logic             sys_clk,
-    input  logic             sys_rst,
-    input  logic [WIDTH-1:0] data_i,
-    input  logic             valid_i,
-    output logic [WIDTH-1:0] data_o,
-    output logic             valid_o
+    input  wire logic             sys_clk,
+    input  wire logic             sys_rst,
+    input  wire logic [WIDTH-1:0] data_i,
+    input  wire logic             valid_i,
+    output logic      [WIDTH-1:0] data_o,
+    output logic                  valid_o
 );
 ```
 

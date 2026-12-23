@@ -1,5 +1,12 @@
+# Machine-specific tool environment
+setup_env.sh
+
 # Generated simulation and synthesis outputs (sim/gen/, synth/gen/)
 gen/
+
+# Questa writes these into whatever directory it is launched from
+transcript
+*.wlf
 
 # Backup and temporary files
 *.bak
