@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "quartus-mcp": {
+      "type": "stdio",
+      "command": "quartus-mcp",
+      "args": [],
+      "env": {}
+    }
+  }
+}
