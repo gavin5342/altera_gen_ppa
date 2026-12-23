@@ -10,7 +10,7 @@ This project is a parameterizable chain of adders. It keeps every adder busy on 
 | `NUM_OUTPUTS` | `NUM_ADDERS` | Number of adders, counted from the last, whose MSB drives a pin |
 
 ## Clock and reset
- - `sys_clk` is a 50 MHz free-running oscillator.
+ - `sys_clk` is a free-running clock: 50 MHz in normal use, up to the build's Fmax for the energy-per-add benchmark.
  - There is no reset pin. The design is datapath only; the outputs are valid from `NUM_ADDERS + 1` clocks after the inputs start toggling.
 
 ## Operation
@@ -32,17 +32,25 @@ Resources: `NUM_ADDERS` × `WIDTH` LEs for the adders (each adder register packs
 ## Simulate
 `sim/run.sh` compiles `src/` and `tb/` in Questa from `sim/gen/` and runs the testbench for the default parameters, `WIDTH=2 NUM_ADDERS=1`, `WIDTH=10 NUM_ADDERS=5` and `WIDTH=8 NUM_ADDERS=20 NUM_OUTPUTS=3`. It passes if every run prints `TEST PASSED`. The testbench compares `msb_o` against a model of the sums for directed (all zeros, all ones, alternating) and random input vectors. It needs `QUESTA_ROOTDIR` and `SALT_LICENSE_SERVER`; see [Tool setup](../README.md#tool-setup) in the root README.
 
+`tb/multi_adder_power_tb.sv` is not run by `sim/run.sh`. It is the stimulus for power estimation: `synth/build.sh --power-sim` (see [`synth/build.sh`](../synth/build.sh)) runs it on the fitted gate-level netlist of a build, driving random `data_i` for 1000 clocks without checking, and the Power Analyzer takes its toggle rates from the resulting VCD. Without `--power-sim` the builds use vectorless estimates with a 50% input toggle rate ([`multi_adder_power.tcl`](../synth/multi_adder_power.tcl)); see [Power estimation method](../docs/results.md#power-estimation-method) for how the two compare.
+
 ## Builds
 
 | Family | Device | Parameters | Build |
 | --- | --- | --- | --- |
 | MAX V | 5M40ZM64C4N | `WIDTH` = 8, `NUM_ADDERS` = 4, `NUM_OUTPUTS` = 4 | [`maxv_proj/multi_adder_5m40`](../maxv_proj/multi_adder_5m40/) |
 | MAX V | 5M2210ZF256C4N | `WIDTH` = 8, `NUM_ADDERS` = 221, `NUM_OUTPUTS` = 16 | [`maxv_proj/multi_adder_5m2210`](../maxv_proj/multi_adder_5m2210/) |
+| Cyclone IV E | EP4CE10U14I7 | `WIDTH` = 8, `NUM_ADDERS` = 1280, `NUM_OUTPUTS` = 16 | [`cyclone4e_proj/multi_adder_ep4ce10`](../cyclone4e_proj/multi_adder_ep4ce10/) |
+| Cyclone IV E | EP4CE115F23C7 | `WIDTH` = 8, `NUM_ADDERS` = 14300, `NUM_OUTPUTS` = 16 | [`cyclone4e_proj/multi_adder_ep4ce115`](../cyclone4e_proj/multi_adder_ep4ce115/) |
+| Cyclone V | 5CEFA4M13C6 | `WIDTH` = 8, `NUM_ADDERS` = 3690, `NUM_OUTPUTS` = 16 | [`cyclone5_proj/multi_adder_5cefa4`](../cyclone5_proj/multi_adder_5cefa4/) |
+| Cyclone V | 5CEFA9U19C7 | `WIDTH` = 8, `NUM_ADDERS` = 22700, `NUM_OUTPUTS` = 16 | [`cyclone5_proj/multi_adder_5cefa9`](../cyclone5_proj/multi_adder_5cefa9/) |
+| MAX 10 | 10M02DCV36C7G | `WIDTH` = 8, `NUM_ADDERS` = 285, `NUM_OUTPUTS` = 10 | [`max10_proj/multi_adder_10m02`](../max10_proj/multi_adder_10m02/) |
+| MAX 10 | 10M50DAF256I6G | `WIDTH` = 8, `NUM_ADDERS` = 6215, `NUM_OUTPUTS` = 16 | [`max10_proj/multi_adder_10m50`](../max10_proj/multi_adder_10m50/) |
 
 ## Ports
 
 | Port | Direction | Description |
 | --- | --- | --- |
-| `sys_clk` | input | 50 MHz system clock |
+| `sys_clk` | input | System clock: 50 MHz, or up to the build's Fmax |
 | `data_i[WIDTH-1:0]` | input | Input vector, synchronous to `sys_clk` |
 | `msb_o[NUM_OUTPUTS-1:0]` | output | MSB of each of the last `NUM_OUTPUTS` adders |

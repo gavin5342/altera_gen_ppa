@@ -1,19 +1,23 @@
 # MULTI ADDER — MAX V 5M40 build
-Quartus Prime Lite build of [`multi_adder`](../../multi_adder/) for the smallest MAX V device. The functional specification, RTL, testbench and simulation are in [`multi_adder/`](../../multi_adder/); this directory holds only the Quartus scripts.
+Quartus Prime Lite build of [`multi_adder`](../../multi_adder/) for the smallest MAX V device. The functional specification, RTL, testbench and simulation are in [`multi_adder/`](../../multi_adder/); this directory holds only the build settings.
 
 ## Target device and parameters
-5M40ZM64C4N with `WIDTH` = 8, `NUM_ADDERS` = 4, `NUM_OUTPUTS` = 4 (set in `synth/create_project.tcl`). This uses all 40 LEs: 4 × 8 for the adders plus 8 registers for V(n-1).
+5M40ZM64C4N with `WIDTH` = 8, `NUM_ADDERS` = 4, `NUM_OUTPUTS` = 4 (set in `synth/build.tcl`). This uses all 40 LEs: 4 × 8 for the adders plus 8 registers for V(n-1).
 
 The Fitter places each 8-bit adder in its own 10-LE LAB, so the 4 LABs of the 5M40Z hold at most 4 adders; the spare LEs hold V(n-1). Trial fits with 4 adders: `WIDTH` = 10 needs 50 LEs with this structure (60 with a registered input), and `WIDTH` = 8 with a registered input needs 48, so none of those fit.
 
 ## Build
-`synth/build.sh` needs `QUARTUS_ROOTDIR`; see [Tool setup](../../README.md#tool-setup) in the root README.
+From the repository root run `synth/build.sh maxv_proj/multi_adder_5m40`. It needs `QUARTUS_ROOTDIR`, plus `QUESTA_ROOTDIR` and `SALT_LICENSE_SERVER` for `--power-sim`; see [Tool setup](../../README.md#tool-setup) in the root README.
 
-It creates the Quartus project `multi_adder_5m40` in `synth/gen/` from `synth/create_project.tcl`, runs a full compile, timing analysis and the Power Analyzer (typical device, Tj = 70 °C, 50% input toggle rate for random `data_i`; report in `synth/gen/output_files/multi_adder_5m40.pow.summary`), and fails if any SDC constraint did not bind, any path is unconstrained, or any slack is negative. The programming file is `synth/gen/output_files/multi_adder_5m40.pof`.
+`synth/build.tcl` holds only this build's device and design parameters. The build flow, Quartus project settings, Power Analyzer conditions (typical device, Tj = 70 °C) and timing constraints ([`multi_adder.sdc`](../../synth/multi_adder.sdc)) are shared by all builds, in [`synth/`](../../synth/) at the repository root.
 
-Everything under `gen/` is generated and not tracked. `synth/create_project.tcl` is the tracked source for the `.qsf`; back-annotated pin locations go there.
+The flow creates the Quartus project `multi_adder_5m40` in `synth/gen/`, compiles it with the clock at 165 MHz (`fit_clock_mhz` in `synth/build.tcl`), and fails if any SDC constraint did not bind, any path is unconstrained, or any slack is negative. It then runs the Power Analyzer twice, with the clock at the Timing Analyzer Fmax (report `synth/gen/output_files/multi_adder_5m40.fmax.pow.summary`) and at 50 MHz (report `synth/gen/output_files/multi_adder_5m40.pow.summary`). Toggle rates are vectorless, with every input toggling on 50% of the clocks to match random `data_i` ([`multi_adder_power.tcl`](../../synth/multi_adder_power.tcl)). With `synth/build.sh --power-sim` each run instead takes every toggle rate from a gate-level timing simulation of the fitted netlist at that clock, driven with 1000 clocks of random `data_i` by [`multi_adder_power_tb.sv`](../../multi_adder/tb/multi_adder_power_tb.sv), so carry-chain glitches are included; see [Power estimation method](../../docs/results.md#power-estimation-method) for how the two compare. The programming file is `synth/gen/output_files/multi_adder_5m40.pof`.
 
-The I/O delays in `synth/multi_adder.sdc` are placeholders (5 ns source clock-to-out, 5 ns sink setup, 0 ns hold) until the devices driving `data_i` and reading `msb_o` are chosen.
+Everything under `synth/gen/` is generated and not tracked. Back-annotated pin locations go in `synth/build.tcl`.
+
+`data_i` and `msb_o` are false paths in [`multi_adder.sdc`](../../synth/multi_adder.sdc): they only feed and observe the adders in this benchmark, so Fmax is set by the register-to-register adder paths: 172.89 MHz at the slowest corner.
+
+The build is fitted for speed rather than for 50 MHz, because the Fitter stops optimizing once its constraint is met. A trial compile over-constrained to 250 MHz reached 173.1 MHz, so `fit_clock_mhz` is set to 165 MHz, which the build meets with no negative slack.
 
 ## Pins
-All pins use the 3.3-V LVCMOS I/O standard. Pin locations are not assigned yet: Quartus picks them, and they will be back-annotated into the `.qsf` later. See [Ports](../../multi_adder/README.md#ports) for the pin functions.
+All pins use the 3.3-V LVCMOS I/O standard. Pin locations are not assigned yet: Quartus picks them, and they will be back-annotated into `synth/build.tcl` later. See [Ports](../../multi_adder/README.md#ports) for the pin functions.

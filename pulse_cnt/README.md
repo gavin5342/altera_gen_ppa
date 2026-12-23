@@ -58,6 +58,12 @@ pulse_in is double-registered for metastability
 | --- | --- | --- | --- |
 | MAX V | 5M40ZM64C4N | `WIDTH` = 15, `NUM_CHANNELS` = 1 | [`maxv_proj/pulse_cnt_5m40`](../maxv_proj/pulse_cnt_5m40/) |
 | MAX V | 5M2210ZF256C4N | `WIDTH` = 15, `NUM_CHANNELS` = 50 | [`maxv_proj/pulse_cnt_5m2210`](../maxv_proj/pulse_cnt_5m2210/) |
+| Cyclone IV E | EP4CE10U14I7 | `WIDTH` = 15, `NUM_CHANNELS` = 85 | [`cyclone4e_proj/pulse_cnt_ep4ce10`](../cyclone4e_proj/pulse_cnt_ep4ce10/) |
+| Cyclone IV E | EP4CE115F23C7 | `WIDTH` = 15, `NUM_CHANNELS` = 135 | [`cyclone4e_proj/pulse_cnt_ep4ce115`](../cyclone4e_proj/pulse_cnt_ep4ce115/) |
+| Cyclone V | 5CEFA4M13C6 | `WIDTH` = 15, `NUM_CHANNELS` = 64 | [`cyclone5_proj/pulse_cnt_5cefa4`](../cyclone5_proj/pulse_cnt_5cefa4/) |
+| Cyclone V | 5CEFA9U19C7 | `WIDTH` = 15, `NUM_CHANNELS` = 64 | [`cyclone5_proj/pulse_cnt_5cefa9`](../cyclone5_proj/pulse_cnt_5cefa9/) |
+| MAX 10 | 10M02DCV36C7G | `WIDTH` = 15, `NUM_CHANNELS` = 8 | [`max10_proj/pulse_cnt_10m02`](../max10_proj/pulse_cnt_10m02/) |
+| MAX 10 | 10M50DAF256I6G | `WIDTH` = 15, `NUM_CHANNELS` = 83 | [`max10_proj/pulse_cnt_10m50`](../max10_proj/pulse_cnt_10m50/) |
 
 ## Ports
 

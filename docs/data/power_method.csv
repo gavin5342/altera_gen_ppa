@@ -1,0 +1,9 @@
+family,device,build,simulation,sim_cycles,fmax_mhz,sim_50mhz_mw,vl50_50mhz_mw,vl12_50mhz_mw,sim_fmax_mw,vl50_fmax_mw,vl12_fmax_mw
+MAX V,5M40ZM64C4,maxv_proj/multi_adder_5m40,SDF timing,1000,172.89,17.59,17.73,14.13,60.18,61.15,48.71
+MAX V,5M2210ZF256C4,maxv_proj/multi_adder_5m2210,SDF timing,1000,193.01,380.86,383.89,287.70,1432.44,1461.48,1090.21
+Cyclone IV E,EP4CE10U14I7,cyclone4e_proj/multi_adder_ep4ce10,SDF timing,1000,330.91,276.04,266.97,154.07,1316.84,1290.82,543.64
+Cyclone IV E,EP4CE115F23C7,cyclone4e_proj/multi_adder_ep4ce115,SDF timing,200,312.5,2222.38,2150.78,920.19,12465.27,12392.68,4701.49
+Cyclone V,5CEFA4M13C6,cyclone5_proj/multi_adder_5cefa4,zero-delay,1000,334.22,477.06,466.80,306.91,1875.24,1807.18,738.75
+Cyclone V,5CEFA9U19C7,cyclone5_proj/multi_adder_5cefa9,zero-delay,200,257.2,2076.73,2034.71,1156.23,7647.41,7433.10,2915.30
+MAX 10,10M02DCV36C7G,max10_proj/multi_adder_10m02,zero-delay,1000,340.72,114.93,113.93,81.47,424.54,417.87,196.66
+MAX 10,10M50DAF256I6G,max10_proj/multi_adder_10m50,zero-delay,200,324.04,1090.22,1067.11,521.57,5927.91,5780.06,2245.61

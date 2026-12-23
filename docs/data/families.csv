@@ -1,2 +1,5 @@
-family,year,process_nm,le_smallest,le_largest,fmax_mhz,static_power_smallest_uw,static_power_largest_uw,total_power_smallest_mw,total_power_largest_mw,package_w_mm,package_h_mm,logic_density_le_per_mm2,adds_per_clock_smallest,adds_per_clock_largest,power_project_smallest,power_project_largest
-MAX V,2010,180,40,2210,50,69,7050,18.74,389.28,4.5,4.5,,4,221,maxv_proj/multi_adder_5m40,maxv_proj/multi_adder_5m2210
+family,year,process_nm,le_smallest,le_largest,fmax_mhz,adder_fmax_smallest_mhz,adder_fmax_largest_mhz,static_power_smallest_uw,static_power_largest_uw,total_power_smallest_mw,total_power_largest_mw,total_power_fmax_smallest_mw,total_power_fmax_largest_mw,package_smallest_w_mm,package_smallest_h_mm,package_largest_w_mm,package_largest_h_mm,adds_per_clock_smallest,adds_per_clock_largest,power_project_smallest,power_project_largest
+Cyclone IV E,2009,60,10320,114480,50,330.91,312.5,84792,199995,266.97,2150.78,1290.82,12392.7,14,14,23,23,1280,14300,cyclone4e_proj/multi_adder_ep4ce10,cyclone4e_proj/multi_adder_ep4ce115
+MAX V,2010,180,40,2210,50,172.89,193.01,69,7050,17.73,383.89,61.15,1461.48,4.5,4.5,17,17,4,221,maxv_proj/multi_adder_5m40,maxv_proj/multi_adder_5m2210
+Cyclone V,2011,28,49000,301000,50,334.22,257.2,230897,731596,466.8,2034.71,1807.18,7433.1,13,13,19,19,3690,22700,cyclone5_proj/multi_adder_5cefa4,cyclone5_proj/multi_adder_5cefa9
+MAX 10,2014,55,2304,49760,50,340.72,324.04,61780,207190,113.93,1067.11,417.87,5780.06,3.396,3.466,17,17,285,6215,max10_proj/multi_adder_10m02,max10_proj/multi_adder_10m50

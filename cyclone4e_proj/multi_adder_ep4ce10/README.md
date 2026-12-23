@@ -1,0 +1,25 @@
+# MULTI ADDER — Cyclone IV E EP4CE10 build
+Quartus Prime Lite build of [`multi_adder`](../../multi_adder/) for the smallest Cyclone IV E device in this study. The functional specification, RTL, testbench and simulation are in [`multi_adder/`](../../multi_adder/); this directory holds only the build settings.
+
+## Target device and parameters
+EP4CE10U14I7 with `WIDTH` = 8, `NUM_ADDERS` = 1280, `NUM_OUTPUTS` = 16 (set in `synth/build.tcl`). The requested EP4CE10U14C6N is not in Quartus Prime Lite 25.1std; EP4CE10U14I7 is the fastest grade available for the same die and package. This uses 10,250 of 10,320 LEs (99%): 1280 × 8 for the adders, 8 registers for V(n-1) and routing LEs.
+
+The Fitter packs two 8-bit adders into each 16-LE LAB, so the 645 LABs hold at most 1290 adders; 1280 leaves room for V(n-1). Only the last 16 adders drive pins.
+
+The embedded RAM and DSP blocks are not used.
+
+## Build
+From the repository root run `synth/build.sh cyclone4e_proj/multi_adder_ep4ce10`. It needs `QUARTUS_ROOTDIR`, plus `QUESTA_ROOTDIR` and `SALT_LICENSE_SERVER` for `--power-sim`; see [Tool setup](../../README.md#tool-setup) in the root README.
+
+`synth/build.tcl` holds only this build's device and design parameters. The build flow, Quartus project settings, Power Analyzer conditions (typical device, Tj = 70 °C) and timing constraints ([`multi_adder.sdc`](../../synth/multi_adder.sdc)) are shared by all builds, in [`synth/`](../../synth/) at the repository root.
+
+The flow creates the Quartus project `multi_adder_ep4ce10` in `synth/gen/`, compiles it with the clock at 315 MHz (`fit_clock_mhz` in `synth/build.tcl`), and fails if any SDC constraint did not bind, any path is unconstrained, or any slack is negative. It then runs the Power Analyzer twice, with the clock at the Timing Analyzer Fmax (report `synth/gen/output_files/multi_adder_ep4ce10.fmax.pow.summary`) and at 50 MHz (report `synth/gen/output_files/multi_adder_ep4ce10.pow.summary`). Toggle rates are vectorless, with every input toggling on 50% of the clocks to match random `data_i` ([`multi_adder_power.tcl`](../../synth/multi_adder_power.tcl)). With `synth/build.sh --power-sim` each run instead takes every toggle rate from a gate-level timing simulation of the fitted netlist at that clock, driven with 1000 clocks of random `data_i` by [`multi_adder_power_tb.sv`](../../multi_adder/tb/multi_adder_power_tb.sv); see [Power estimation method](../../docs/results.md#power-estimation-method) for how the two compare. The programming file is `synth/gen/output_files/multi_adder_ep4ce10.sof`.
+
+Everything under `synth/gen/` is generated and not tracked. Back-annotated pin locations go in `synth/build.tcl`.
+
+`data_i` and `msb_o` are false paths in [`multi_adder.sdc`](../../synth/multi_adder.sdc): they only feed and observe the adders in this benchmark, so Fmax is set by the register-to-register adder paths: 330.91 MHz at the slowest corner.
+
+The build is fitted for speed rather than for 50 MHz, because the Fitter stops optimizing once its constraint is met. A trial compile over-constrained to 350 MHz reached 332.8 MHz, so `fit_clock_mhz` is set to 315 MHz, which the build meets with no negative slack. With a 3.3-V LVCMOS `sys_clk` pin, Fmax was restricted to that pin's 250 MHz toggle rate, so `sys_clk` is an LVDS input (set in `synth/build.tcl`).
+
+## Pins
+All pins use the 3.3-V LVCMOS I/O standard, except `sys_clk`, which is an LVDS pair (`sys_clk` and `sys_clk(n)`) in a 2.5-V VCCIO bank. Pin locations are not assigned yet: Quartus picks them, and they will be back-annotated into `synth/build.tcl` later. See [Ports](../../multi_adder/README.md#ports) for the pin functions.

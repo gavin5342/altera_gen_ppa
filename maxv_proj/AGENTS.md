@@ -2,16 +2,16 @@
 
 ## Overview
 
-Quartus builds of the family-independent designs (`../<design>/`) for the **Altera MAX V** CPLD/FPGA family. Each build directory `maxv_proj/<design>_<device>/` (e.g. `pulse_cnt_5m40`, `multi_adder_5m2210`) holds only `README.md` and `synth/`; RTL, testbenches and simulation stay in `../<design>/`. Do not copy or fork RTL into this directory; if MAX V needs different behaviour, parameterize the design.
+Quartus builds of the family-independent designs (`../<design>/`) for the **Altera MAX V** CPLD/FPGA family. Each build directory `maxv_proj/<design>_<device>/` (e.g. `pulse_cnt_5m40`, `multi_adder_5m2210`) holds only `README.md` and `synth/build.tcl`; the build flow is shared in `../synth/`, and RTL, testbenches and simulation stay in `../<design>/`. Do not copy or fork RTL into this directory; if MAX V needs different behaviour, parameterize the design.
 Inherits all rules from the repository root `AGENTS.md`.
 
 ## Device & Pins
 
 - Devices: **5M40ZM64C4N** (40 LEs, 4 LABs, 30 I/O) builds are suffixed `_5m40`; **5M2210ZF256C4N** (2210 LEs, 221 LABs, 203 I/O) builds are suffixed `_5m2210`.
-- Each build sets the design's parameters explicitly with `set_parameter` in `synth/create_project.tcl`, and its Quartus project is named after the build directory so reports from different builds never share a name.
-- Size large-device builds to use 80-100% of the LEs while still meeting the 50 MHz constraint, and record the trial fits in the build's `README.md`.
-- **Pin locations** are left unassigned so Quartus chooses them. Do not add `set_location_assignment` lines until the chosen pins are back-annotated. Do set `IO_STANDARD "3.3-V LVCMOS"` on every pin.
-- Power Analyzer settings live in `synth/create_project.tcl`: typical device, Tj = 70 °C, and an input toggle rate stated in the build's `README.md`.
+- Each build sets its device and the design's parameters explicitly in `synth/build.tcl`, and its Quartus project is named after the build directory so reports from different builds never share a name.
+- Size large-device builds to use 80-100% of the LEs and record the trial fits in the build's `README.md`. `pulse_cnt` builds must meet 50 MHz; `multi_adder` builds are fitted for speed as set out in the root `AGENTS.md` (`fit_clock_mhz` just below the Fmax of an over-constrained trial fit; fewer adders if utilization limits Fmax).
+- **Pin locations** are left unassigned so Quartus chooses them. Do not add `set_location_assignment` lines until the chosen pins are back-annotated. Every pin is 3.3-V LVCMOS through the device-wide default I/O standard in `../synth/create_project.tcl`.
+- Power Analyzer settings are shared in `../synth/create_project.tcl`: typical device, Tj = 70 °C. Power is vectorless by default (`../synth/<design>_power.tcl` sets a design's input toggle rate); `--power-sim` uses the gate-level power simulation instead. State in the build's `README.md` which the reported figures use.
 
 ## Tools
 
