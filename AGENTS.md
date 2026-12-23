@@ -1,0 +1,74 @@
+# AGENTS.md
+
+## Project Overview
+
+This repository (`altera_gen_ppa`) evaluates Power, Performance, and Area (PPA) across Altera FPGA families. All hardware design code in this project is written in Verilog / SystemVerilog.
+
+## Scope & Subfolder Projects
+
+- This `AGENTS.md` at the repository root applies to **all subfolders** under `altera_gen_ppa/` (e.g. individual projects in `project_a/`, `project_b/`, ...), provided this root folder is opened as the workspace.
+- A subfolder may contain its own `AGENTS.md` with project-specific rules. Nested files are combined with this parent file, with the more specific (closer) instructions taking precedence — subfolder files only need to state deviations from the rules here.
+- Projects located **outside** this repository do not inherit this file automatically; copy or symlink it into those repos, or open the common parent folder as the workspace.
+
+## Language & Standard
+
+- **Language:** SystemVerilog 2012 (IEEE 1800-2012).
+- Use `.sv` for SystemVerilog source files.
+- Do not use features introduced after IEEE 1800-2012.
+- Prefer standard SystemVerilog 2012 constructs (`logic`, `always_ff`, `always_comb`, `localparam`, `enum`, `typedef`, `struct packed`, etc.) over legacy Verilog-2001 equivalents (`reg`, `always @(*)`, etc.).
+
+## FPGA project structure
+project/
+| - AGENTS.md # additional rules for project.  This AGENTS.md contains common rules
+| - README.md # description of project for humans
+| - src/ # SystemVerilog synthesizeable source files
+| - tb/ # SystemVerilog testbench files
+| - sim/ # simulation scripts for Questa
+| - | - gen # simulation output - compiled libraries, logs. pwd of Questa should be here for sim
+| - synth/ # Quartus synth scripts
+| - | gen/ # output directory for reports, db and programming files
+
+
+## Coding Rules
+
+### 1. Always Set `` `default_nettype none ``
+- Every Verilog/SystemVerilog source file **must** begin with:
+  ```systemverilog
+  `default_nettype none
+  ```
+  to catch undeclared signals and typos at compile time.
+- Restore `` `default_nettype wire `` at the end of each file so the directive does not leak into vendor/Altera IP or external files compiled later in the same compilation unit:
+  ```systemverilog
+  `default_nettype wire
+  ```
+
+### 2. Explicit Port Direction and Type in Port Lists
+- Use ANSI-style module headers and **explicitly declare both the direction and data type for every port** in the port list.
+- Never rely on implicit types or inherited direction/type from a preceding port.
+
+```systemverilog
+module example_block #(
+    parameter int WIDTH = 8
+) (
+    input  logic             sys_clk,
+    input  logic             sys_rst,
+    input  logic [WIDTH-1:0] data_i,
+    input  logic             valid_i,
+    output logic [WIDTH-1:0] data_o,
+    output logic             valid_o
+);
+```
+
+### 3. Clocks and Resets
+- **Clock naming:** Always suffix clock signals with `_clk` (e.g., `sys_clk`, `core_clk`).
+- **Reset polarity & naming:** Prefer **active-high** resets, suffixed with `_rst` (e.g., `sys_rst`, `core_rst`).
+- **Reset synchronization:** Assume asynchronous resets are synchronized in a top-level module (do not add redundant reset synchronizers inside lower-level blocks unless explicitly required).
+- **Minimal reset usage:** Only use asynchronous resets for FSMs and other control/stateful logic that **must** start in a known state. Avoid resetting datapath registers unnecessarily to improve PPA (routing, area, and timing) on Altera FPGAs.
+
+## Synthesis & Tool Compatibility
+
+- All **synthesizable RTL** must compile cleanly with **Altera Quartus** (Quartus Prime).
+- Stay within the Quartus-supported synthesizable subset of SystemVerilog 2012:
+  - Avoid non-synthesizable constructs (e.g. `#` delays, `initial` blocks for reset logic unless explicitly targeting FPGA power-up initialization, dynamic arrays, classes, `fork`/`join`) in synthesizable modules.
+  - Keep simulation-only code and testbenches strictly separated from synthesizable RTL.
+  - Use explicit bit widths on literals and expressions to avoid Quartus width-mismatch warnings.

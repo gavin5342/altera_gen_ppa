@@ -1,0 +1,28 @@
+# Generated simulation and synthesis outputs (sim/gen/, synth/gen/)
+gen/
+
+# Backup and temporary files
+*.bak
+*.BAK
+*.tmp
+*.orig
+*~
+
+# Editor swap / lock files
+*.swp
+*.swo
+.*.swp
+.*.swo
+\#*\#
+.\#*
+
+# OS metadata files
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
