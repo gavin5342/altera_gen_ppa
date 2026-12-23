@@ -18,15 +18,26 @@ This repository (`altera_gen_ppa`) evaluates Power, Performance, and Area (PPA) 
 - Prefer standard SystemVerilog 2012 constructs (`logic`, `always_ff`, `always_comb`, `localparam`, `enum`, `typedef`, `struct packed`, etc.) over legacy Verilog-2001 equivalents (`reg`, `always @(*)`, etc.).
 
 ## FPGA project structure
-project/
-| - AGENTS.md # additional rules for project.  This AGENTS.md contains common rules
-| - README.md # description of project for humans
-| - src/ # SystemVerilog synthesizeable source files
-| - tb/ # SystemVerilog testbench files
-| - sim/ # simulation scripts for Questa
-| - | - gen # simulation output - compiled libraries, logs. pwd of Questa should be here for sim
-| - synth/ # Quartus synth scripts
-| - | gen/ # output directory for reports, db and programming files
+Designs are family-independent and live at the repository root. Each FPGA family has a `<family>_proj/` directory holding only the Quartus builds of those designs for that family.
+
+```
+<design>/                 # e.g. pulse_cnt/, multi_adder/
+| - AGENTS.md             # design-specific rules
+| - README.md             # functional specification, ports, simulation, list of builds
+| - src/                  # SystemVerilog synthesizable source files
+| - tb/                   # SystemVerilog testbench files
+| - sim/                  # simulation scripts for Questa
+| - | - gen/              # simulation output - compiled libraries, logs. pwd of Questa should be here for sim
+<family>_proj/            # e.g. maxv_proj/
+| - AGENTS.md             # family/device and Quartus edition rules
+| - <design>/
+| - | - README.md         # device, build, power settings, pins
+| - | - synth/            # Quartus scripts; create_project.tcl references ../../../../<design>/src/
+| - | - | - gen/          # output directory for reports, db and programming files
+```
+
+- Never copy RTL into a `<family>_proj/` directory. Differences between families are handled with parameters, set per build.
+- When adding a family build for a design, add it to the design's `README.md` Builds table.
 
 
 ## Coding Rules

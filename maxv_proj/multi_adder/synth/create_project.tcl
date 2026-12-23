@@ -15,7 +15,7 @@ set_global_assignment -name NUM_PARALLEL_PROCESSORS ALL
 # pin locations are unassigned.
 set_global_assignment -name RESERVE_ALL_UNUSED_PINS "AS INPUT TRI-STATED"
 
-set_global_assignment -name SYSTEMVERILOG_FILE ../../src/multi_adder.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../../multi_adder/src/multi_adder.sv
 
 # Power Analyzer conditions used for docs/results.md: typical device, Tj = 70 C.
 # data_i is random data in the benchmark, so each input bit toggles on half the

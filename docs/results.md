@@ -23,10 +23,10 @@ Logic density is LE/mm^2.  Energy efficiency, for devices without DSP blocks, is
 
 ## Projects
 
-| Project | Family | Description |
+| Design | Description | Builds |
 |---|---|---|
-| [`pulse_cnt`](../maxv_proj/pulse_cnt/) | MAX V (5M40ZM64C4N) | 15-bit pulse width counter (`WIDTH` parameter), read over SPI |
-| [`multi_adder`](../maxv_proj/multi_adder/) | MAX V (5M40ZM64C4N) | Chain of 4 registered 8-bit adders, MSB of each adder on a pin |
+| [`pulse_cnt`](../pulse_cnt/) | Pulse width counter (`WIDTH` parameter), read over SPI | [MAX V 5M40ZM64C4N](../maxv_proj/pulse_cnt/), `WIDTH` = 15 |
+| [`multi_adder`](../multi_adder/) | Chain of registered adders, MSB of each adder on a pin | [MAX V 5M40ZM64C4N](../maxv_proj/multi_adder/), 4 × 8-bit adders |
 
 ## Performance (Fmax)
 

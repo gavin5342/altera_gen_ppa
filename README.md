@@ -12,7 +12,29 @@ As the FPGAs that vendors class as low power and/or low cost become more capable
 Companies that do not make use of the higher performance available in the latest families are leaving cost and energy savings on the table.
 
 ## Structure
-A series of representative projects demonstrate realistic PPA per family.  Each project is synthesised with Quartus, and the reports are parsed by Python scripts that generate tables and [matplotlib](https://matplotlib.org/) plots.
+A few representative designs, each with its own testbench, are built for several families to demonstrate realistic PPA per family.  Each build is synthesised with Quartus, and the reports are parsed by Python scripts that generate tables and [matplotlib](https://matplotlib.org/) plots.
+
+| Path | Contents |
+|---|---|
+| [`pulse_cnt/`](pulse_cnt/) | Design: pulse width counter read over SPI (RTL, testbench, simulation) |
+| [`multi_adder/`](multi_adder/) | Design: chain of registered adders for the energy-per-add benchmark (RTL, testbench, simulation) |
+| [`maxv_proj/`](maxv_proj/) | MAX V builds of the designs: Quartus Prime Lite scripts only |
+| [`docs/`](docs/) | Results page, data, plots and the scripts that generate them |
+
+Designs are family-independent: RTL and testbenches live once at the top level, and each `<family>_proj/<design>/synth/` builds that RTL for one device, setting the design's parameters as needed.
+
+## Tool setup
+Before running the scripts, set these environment variables for your machine:
+
+| Variable | Used by | Example |
+| --- | --- | --- |
+| `QUARTUS_ROOTDIR` | `<family>_proj/<design>/synth/build.sh` | `/opt/altera/qlite_25_1/quartus` |
+| `QUESTA_ROOTDIR` | `<design>/sim/run.sh` | `/opt/altera/qpro/questa_fe` |
+| `SALT_LICENSE_SERVER` | `<design>/sim/run.sh` (Questa license) | `1717@licserver` |
+
+Questa 2025.2 reads its license from `SALT_LICENSE_SERVER`; setting only `LM_LICENSE_FILE` is not enough. Quartus Prime Lite needs no license.
+
+The scripts run the tools from `$QUARTUS_ROOTDIR/bin` and `$QUESTA_ROOTDIR/bin` rather than whatever is first on `PATH`, and stop with an error if a variable is missing. A convenient way to set them is a `setup_env.sh` at the repository root that exports them, run with `source setup_env.sh`. That file is machine-specific and ignored by git.
 
 ## Results
 See **[docs/results.md](docs/results.md)**.
