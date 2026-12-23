@@ -51,6 +51,38 @@ def fmt_range(smallest, largest, unit="", sig=None):
     return f"{fmt(smallest)}-{fmt(largest)}{unit}"
 
 
+PREFIXES = {-12: "p", -9: "n", -6: "µ", -3: "m", 0: "", 3: "k", 6: "M", 9: "G"}
+
+
+def si(value, exp, unit, sig=3):
+    """Format value (in units of 10**exp) with the SI prefix that keeps the number within 0.01-1000.
+
+    Returns (number, prefixed unit); None becomes ("?", unit with the base prefix).
+    """
+    if value is None:
+        return "?", PREFIXES[exp] + unit
+    while abs(value) >= 1000 and exp + 3 in PREFIXES:
+        value, exp = value / 1000, exp + 3
+    while value != 0 and abs(value) < 0.01 and exp - 3 in PREFIXES:
+        value, exp = value * 1000, exp - 3
+    return f"{float(f'{value:.{sig}g}'):g}", PREFIXES[exp] + unit
+
+
+def fmt_si(value, exp, unit, sig=3):
+    number, prefixed = si(value, exp, unit, sig)
+    return f"{number} {prefixed}".rstrip()
+
+
+def fmt_si_range(smallest, largest, exp, unit, sig=3):
+    """Range with each end scaled separately; the unit is written once if both ends share it."""
+    (a, ua), (b, ub) = si(smallest, exp, unit, sig), si(largest, exp, unit, sig)
+    if not unit:
+        return f"{a}{ua}-{b}{ub}"
+    if ua == ub:
+        return f"{a}-{b} {ua}".rstrip()
+    return f"{a} {ua}-{b} {ub}".rstrip()
+
+
 def energy_pj_per_add(total_power_mw, adds_per_clock, fmax_mhz):
     """Total power divided by the theoretical maximum add rate, in pJ per add."""
     if None in (total_power_mw, adds_per_clock, fmax_mhz):
@@ -116,17 +148,17 @@ def markdown_table(families):
             fam["family"],
             fmt(fam["year"]),
             f"{fmt(fam['process_nm'])}nm",
-            fmt_range(fam["le_smallest"], fam["le_largest"]),
-            f"{fmt(fam['fmax_mhz'])} MHz",
-            fmt_range(fam["adder_fmax_smallest_mhz"], fam["adder_fmax_largest_mhz"], " MHz", sig=3),
-            fmt_range(fam["static_power_smallest_uw"], fam["static_power_largest_uw"], "uW"),
-            fmt_range(fam["total_power_smallest_mw"], fam["total_power_largest_mw"], "mW"),
+            fmt_si_range(fam["le_smallest"], fam["le_largest"], 0, ""),
+            fmt_si(fam["fmax_mhz"], 6, "Hz"),
+            fmt_si_range(fam["adder_fmax_smallest_mhz"], fam["adder_fmax_largest_mhz"], 6, "Hz"),
+            fmt_si_range(fam["static_power_smallest_uw"], fam["static_power_largest_uw"], -6, "W"),
+            fmt_si_range(fam["total_power_smallest_mw"], fam["total_power_largest_mw"], -3, "W"),
             f"{fmt_package(fam['package_smallest_w_mm'], fam['package_smallest_h_mm'])}-"
             f"{fmt_package(fam['package_largest_w_mm'], fam['package_largest_h_mm'])}",
             fmt_range(fam["logic_density_smallest"], fam["logic_density_largest"], " LE/mm^2", sig=3),
-            fmt_range(fam["adds_per_clock_smallest"], fam["adds_per_clock_largest"]),
-            fmt_range(fam["energy_cons_smallest_pj"], fam["energy_cons_largest_pj"], "pJ", sig=3),
-            fmt_range(fam["energy_max_smallest_pj"], fam["energy_max_largest_pj"], "pJ", sig=3),
+            fmt_si_range(fam["adds_per_clock_smallest"], fam["adds_per_clock_largest"], 0, ""),
+            fmt_si_range(fam["energy_cons_smallest_pj"], fam["energy_cons_largest_pj"], -12, "J"),
+            fmt_si_range(fam["energy_max_smallest_pj"], fam["energy_max_largest_pj"], -12, "J"),
         ]
         lines.append("| " + " | ".join(cells) + " |")
     lines += [
@@ -156,7 +188,7 @@ def power_method_table():
     def cell(row, method, clock):
         value = float(row[f"{method}_{clock}_mw"])
         sim = float(row[f"sim_{clock}_mw"])
-        return f"{value:.1f} ({(value - sim) / sim * 100:+.1f}%)"
+        return f"{fmt_si(value, -3, 'W')} ({(value - sim) / sim * 100:+.1f}%)"
 
     lines = [
         "| Device | Simulation | Adder fmax | 50 MHz: simulation | 50 MHz: vectorless 50% | 50 MHz: vectorless 12.5% "
@@ -167,18 +199,18 @@ def power_method_table():
         cells = [
             f"{row['family']} {row['device']}",
             f"{row['simulation']}, {row['sim_cycles']} clocks",
-            f"{float(row['fmax_mhz']):.1f} MHz",
-            f"{float(row['sim_50mhz_mw']):.1f}",
+            fmt_si(float(row["fmax_mhz"]), 6, "Hz"),
+            fmt_si(float(row["sim_50mhz_mw"]), -3, "W"),
             cell(row, "vl50", "50mhz"),
             cell(row, "vl12", "50mhz"),
-            f"{float(row['sim_fmax_mw']):.1f}",
+            fmt_si(float(row["sim_fmax_mw"]), -3, "W"),
             cell(row, "vl50", "fmax"),
             cell(row, "vl12", "fmax"),
         ]
         lines.append("| " + " | ".join(cells) + " |")
     lines += [
         "",
-        "Total power in mW, with the difference from simulation in brackets. Generated from "
+        "Total power, with the difference from simulation in brackets. Generated from "
         "[`data/power_method.csv`](data/power_method.csv), a one-off record of the Power Analyzer reports of each build.",
     ]
     return "\n".join(lines)
