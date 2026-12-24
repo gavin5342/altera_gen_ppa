@@ -86,7 +86,7 @@ for b in maxv_proj/multi_adder_5m40 maxv_proj/multi_adder_5m2210 \
 done
 # Cyclone 10 GX and Agilex 3 builds need Quartus Prime Pro: build them the same way in a shell where
 # setup_env_pro.sh was sourced instead of setup_env.sh.
-.venv/bin/python docs/scripts/collect_power.py # copy practical Fmax, power (practical Fmax and Fmax), adder and FIR Fmax from the reports into the CSV
+.venv/bin/python docs/scripts/collect_power.py # copy practical Fmax, power (50 MHz, 100 MHz, practical Fmax and Fmax), adder and FIR Fmax from the reports into the CSV
 .venv/bin/python docs/scripts/gen_results.py   # regenerate the table in results.md and the SVG plots
 ```
 

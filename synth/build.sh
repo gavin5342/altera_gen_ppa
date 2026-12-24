@@ -11,17 +11,18 @@
 # Creates and compiles the project with the clock at the build's fit_clock_mhz
 # (default 50 MHz; see create_project.tcl), and fails if any
 # SDC constraint did not bind, any path is unconstrained, or any clock domain
-# has negative slack in any timing corner. Then runs the Power Analyzer twice:
+# has negative slack in any timing corner. Then runs the Power Analyzer at:
 #   output_files/<build>.fmax.pow.summary  clock at the Timing Analyzer Fmax
 #                                          (slowest corner)
 #   output_files/<build>.pow.summary       clock at the build's fit_clock_mhz
-# and, for designs other than pulse_cnt, a third time:
-#   output_files/<build>.practical.pow.summary  clock at the practical Fmax: the
-#                                          lower of practical_fmax_mhz in the
-#                                          build.tcl of pulse_cnt_<device> in
-#                                          the same family directory and the
-#                                          build's Fmax (then a copy of the
-#                                          .fmax reports)
+# and, for designs other than pulse_cnt:
+#   output_files/<build>.practical.pow.summary  clock at the device's practical
+#                                          Fmax (docs/scripts/practical_fmax.py),
+#                                          or a copy of the .fmax reports if the
+#                                          build's Fmax is lower
+#   output_files/<build>.f50.pow.summary   50 MHz and 100 MHz, to compare
+#   output_files/<build>.f100.pow.summary  builds at equal clocks (skipped if
+#                                          above the build's Fmax)
 # By default toggle rates are vectorless, from the input toggle rate in
 # <design>_power.tcl if it exists (see power_input.tcl). With --power-sim, a
 # design with a power testbench, <design>/tb/<design>_power_tb.sv, takes its
@@ -210,19 +211,18 @@ for ext in pow.summary pow.rpt; do
     mv "output_files/$project.$ext" "output_files/$project.fmax.$ext"
 done
 
-# The practical Fmax is the lower of the Fmax of the device's pulse_cnt trial
-# fit (see the root AGENTS.md) and this build's Fmax, so the design can run at
-# it; pulse_cnt itself runs at its fit clock.
-practical_tcl="$(dirname "$build_dir")/pulse_cnt_${project##*_}/synth/build.tcl"
+# The practical Fmax of the device (docs/scripts/practical_fmax.py): the lower
+# of the family's fastest Nios V core and the device's pulse_cnt trial-fit Fmax.
+# A build slower than that is estimated at its own Fmax instead; pulse_cnt
+# itself runs at its fit clock.
 if [ "$design" != pulse_cnt ]; then
-    practical_mhz=$(awk '$1 == "set" && $2 == "practical_fmax_mhz" {print $3}' "$practical_tcl" 2>/dev/null || true)
-    if [ -z "$practical_mhz" ]; then
-        echo "FAIL: no practical_fmax_mhz in $practical_tcl" >&2
+    if ! practical_mhz=$(python3 "$root_dir/docs/scripts/practical_fmax.py" "${build_dir#"$root_dir"/}"); then
+        echo "FAIL: no practical Fmax for $project" >&2
         exit 1
     fi
     practical_period_ps=$(awk -v f="$practical_mhz" 'BEGIN {p = 1e6 / f; printf "%d", (p == int(p)) ? p : int(p) + 1}')
     if [ "$practical_period_ps" -le "$fmax_period_ps" ]; then
-        echo "Power at the practical Fmax: the build's Fmax, $fmax MHz, is below pulse_cnt's $practical_mhz MHz"
+        echo "Power at the practical Fmax: the build's Fmax, $fmax MHz, is below the practical $practical_mhz MHz"
         for ext in pow.summary pow.rpt; do
             cp "output_files/$project.fmax.$ext" "output_files/$project.practical.$ext"
         done
@@ -233,6 +233,20 @@ if [ "$design" != pulse_cnt ]; then
             mv "output_files/$project.$ext" "output_files/$project.practical.$ext"
         done
     fi
+
+    for spot_mhz in 50 100; do
+        spot_period_ps=$((1000000 / spot_mhz))
+        if [ "$spot_period_ps" -lt "$fmax_period_ps" ]; then
+            echo "Power at $spot_mhz MHz: skipped, above the build's Fmax of $fmax MHz"
+            rm -f "output_files/$project.f$spot_mhz.pow.summary" "output_files/$project.f$spot_mhz.pow.rpt"
+            continue
+        fi
+        echo "Power at $spot_mhz MHz (period $spot_period_ps ps)"
+        run_power "f$spot_mhz" "$spot_period_ps"
+        for ext in pow.summary pow.rpt; do
+            mv "output_files/$project.$ext" "output_files/$project.f$spot_mhz.$ext"
+        done
+    done
 fi
 
 fit_period_ps=$(awk -v p="$(cat fit_clock_period_ns.txt)" 'BEGIN {printf "%d", p * 1000 + 0.5}')
