@@ -77,7 +77,7 @@ Each RAM takes one block as long as its depth fits the block at width W:
 | M10K (Cyclone V) | 1024 | 512 | 256 |
 | M20K (Arria 10, Stratix 10, Agilex) | 2048 | 1024 | 512 |
 
-A filter with RAM coefficients therefore uses about 2 blocks per multiplier, and a register-coefficient filter about 1. To fill DSP blocks and RAM to the same fraction, make `NUM_FILTERS` × `NUM_TAPS` the target number of multipliers, then set `NUM_COEF_REG_FILTERS` so the block count matches. Deepening `NUM_CHANNELS` past one block's depth raises the ratio above 2. Logic is then filled with `NUM_LOGIC_MULT_FILTERS` and `NUM_LOGIC_RAM_FILTERS`, or with extra filters using both. Each family's DSP block holds a different number of W × W multipliers (for example, two 18 × 18 or one 27 × 27 per Cyclone V variable-precision block), so read the fitter's DSP count rather than assuming it. On Cyclone V, Quartus merges each pair of INT8 multipliers with the first adder of the tree into one block (sum-of-two mode), so a block holds two 8 × 8 multipliers, not the three independent 9 × 9 the block supports.
+A filter with RAM coefficients therefore uses about 2 blocks per multiplier, and a register-coefficient filter about 1. To fill DSP blocks and RAM to the same fraction, make `NUM_FILTERS` × `NUM_TAPS` the target number of multipliers, then set `NUM_COEF_REG_FILTERS` so the block count matches. Deepening `NUM_CHANNELS` past one block's depth raises the ratio above 2. Logic is then filled with `NUM_LOGIC_MULT_FILTERS` and `NUM_LOGIC_RAM_FILTERS`, or with extra filters using both. Each family's DSP block holds a different number of W × W multipliers (for example, two 18 × 18 or one 27 × 27 per Cyclone V variable-precision block), so read the fitter's DSP count rather than assuming it. On Cyclone V, Quartus merges each pair of INT8 multipliers with the first adder of the tree into one block (sum-of-two mode), so a block holds two 8 × 8 multipliers, not the three independent 9 × 9 the block supports. Cyclone 10 GX also holds two per block, and Agilex 3 four, so on Agilex 3 80% of the DSP blocks needs more filters than 80% of the M20Ks can serve: the extra DSP filters use logic delay lines (`NUM_LOGIC_RAM_FILTERS` above `NUM_LOGIC_MULT_FILTERS`).
 
 Pins: W (`data_i`) + the coefficient ports + `OUT_W` (`data_o`) + 4, where each coefficient port is ceil(B / `COEF_LOAD_CLOCKS`) for its field width B (W, and clog2 of filters, taps and channels, each at least 1). For example, 75 for `MULT_WIDTH` = 18, 64 filters, 8 taps and 256 channels; 18 for the 10M02 build (INT8, `COEF_LOAD_CLOCKS` = 8, `OUT_WIDTH` = 2).
 
@@ -109,6 +109,9 @@ All INT8 (`MULT_WIDTH` = 8), sized to about 80% of the DSP multipliers, block RA
 | Cyclone V | 5CEFA9U19C7 | 178 filters × 8 taps, 16 channels; 110 logic filters | [`cyclone5_proj/fir_5cefa9`](../cyclone5_proj/fir_5cefa9/) |
 | MAX 10 | 10M02DCV36C7G | 4 filters × 6 taps, 9 channels; coefficients over 8 clocks, 2-bit `data_o` | [`max10_proj/fir_10m02`](../max10_proj/fir_10m02/) |
 | MAX 10 | 10M50DAF256I6G | 38 filters × 8 taps, 16 channels; 9 logic filters | [`max10_proj/fir_10m50`](../max10_proj/fir_10m50/) |
+| Cyclone 10 GX | 10CX220YU484E6G | 114 filters × 8 taps, 16 channels; 76 logic filters | [`cyclone10gx_proj/fir_10cx220`](../cyclone10gx_proj/fir_10cx220/) |
+| Agilex 3 | A3CY065BM12AE6S | 42 filters × 8 taps, 16 channels; 5 logic filters, 17 with logic delay lines | [`agilex3_proj/fir_a3cy065`](../agilex3_proj/fir_a3cy065/) |
+| Agilex 3 | A3CW135BM16AE6S | 82 filters × 8 taps, 16 channels; 9 logic filters, 33 with logic delay lines; coefficients over 2 clocks | [`agilex3_proj/fir_a3cw135`](../agilex3_proj/fir_a3cw135/) |
 
 ## Ports
 
