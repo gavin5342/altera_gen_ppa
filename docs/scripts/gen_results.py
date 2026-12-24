@@ -251,7 +251,9 @@ def markdown_table(families):
         "where there is no Nios V figure (MAX V), computed by [`scripts/practical_fmax.py`](scripts/practical_fmax.py); "
         "static power is with the clock at the practical fmax. "
         "Ranges are smallest device - largest device in the family, or a single value where only one device is built "
-        "(Cyclone 10 GX); `?` is not yet measured. Agilex 3 is made on Intel 7, a 10 nm-class process.",
+        "(Cyclone 10 GX, Agilex 5E group A); `?` is not yet measured. Agilex 3 and Agilex 5 are made on Intel 7, a 10 nm-class process. "
+        "Agilex 5E is split by device group: group B (A5EA007BB15AE4S, A5EC013BM16AE4S) at speed grade 4, the fastest it offers, "
+        "and group A (A5EC065AB23AE1V) at speed grade 1.",
         "",
         "[^fir]: Restricted Fmax of the INT8 [`fir`](../fir/README.md) builds in the CSV's `fir_project_smallest` / "
         "`fir_project_largest` columns (see [FIR power and energy](#fir-power-and-energy)). "
@@ -265,7 +267,8 @@ def markdown_table(families):
         "(Cyclone IV E EP4CE115F29I8L, Cyclone V 5CGTFD9E5F35C7, MAX 10 10M50DAF484C7G, Cyclone 10 GX 10CX220YF780I5G). "
         "The Quartus Standard families were benchmarked with Quartus Prime Standard 23.1, Cyclone 10 GX with Quartus Prime Pro. "
         "Agilex 3 has no published figure; its values are estimates, 0.8 × the Agilex 5 (A5EC065BB32AE4S) figures "
-        "of 358 / 339 / 239 MHz. "
+        "of 358 / 339 / 239 MHz. Those figures are from a group B speed-grade-4 device, so they apply directly to Agilex 5E group B; "
+        "there is no published figure for group A or speed grade 1, so the group A row uses the same values as a lower bound. "
         "n/a: MAX V cannot host Nios V. `?`: no published figure (Nios V/g on MAX 10).",
         "",
         "[^pro]: Built with Quartus Prime Pro 26.3, which supports these families; the other families are built with "
