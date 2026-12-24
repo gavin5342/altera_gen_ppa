@@ -19,6 +19,7 @@ foreach_in_collection a [get_all_global_assignments -name POWER_INPUT_FILE_NAME]
     set_instance_assignment -name POWER_READ_INPUT_FILE $old -to $top -remove
 }
 set_global_assignment -name POWER_DEFAULT_INPUT_IO_TOGGLE_RATE -remove
+set_global_assignment -name POWER_DEFAULT_TOGGLE_RATE -remove
 
 if {$vcd eq ""} {
     set_global_assignment -name POWER_USE_INPUT_FILES OFF
