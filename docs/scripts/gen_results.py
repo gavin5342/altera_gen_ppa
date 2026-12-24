@@ -13,6 +13,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib import ticker
 
 DOCS = Path(__file__).resolve().parent.parent
 CSV_PATH = DOCS / "data" / "families.csv"
@@ -159,7 +160,8 @@ def load_families():
                 fam[f"fir_total_power_fmax_{size}_mw"], fam[f"fir_ops_per_clock_{size}"], fam[f"fir_fmax_{size}_mhz"]
             )
         families.append(fam)
-    return families
+    # Largest process node (oldest technology) first.
+    return sorted(families, key=lambda fam: -fam["process_nm"])
 
 
 def markdown_table(families):
@@ -294,9 +296,14 @@ def plot_energy(families):
             ax.set_facecolor(cfg["facecolor"])
             for i, (key, label, color) in enumerate(SERIES):
                 xs = [n + (i - (len(SERIES) - 1) / 2) * bar_w for n in range(len(families))]
-                ys = [f[key] if f[key] is not None else 0.0 for f in families]
+                ys = [f[key] if f[key] is not None else float("nan") for f in families]
                 ax.bar(xs, ys, bar_w, label=label, color=color)
             ax.set_xticks(range(len(families)), names)
+            # Log scale: energy per add spans about two decades across families.
+            ax.set_yscale("log")
+            ax.yaxis.set_major_locator(ticker.LogLocator(subs=(1.0, 2.0, 5.0)))
+            ax.yaxis.set_major_formatter(ticker.FuncFormatter(lambda v, _: f"{v:g}"))
+            ax.yaxis.set_minor_formatter(ticker.NullFormatter())
             ax.set_ylabel("Energy per INT8 add (pJ)")
             ax.set_title("Energy efficiency per family")
             ax.legend(fontsize="small")
