@@ -54,7 +54,7 @@ Two Quartus editions are used, because no single edition supports every family:
 `setup_env_pro.sh` is the same as `setup_env.sh` except that `QUARTUS_ROOTDIR` points at the Pro install (e.g. `/opt/altera/qpro_26_3/quartus`); it keeps the same Questa and license settings, and is also ignored by git. Source the one that matches the build's family before running `synth/build.sh`.
 
 ## Results
-See **[docs/results.md](docs/results.md)**.
+See **[docs/results.md](docs/results.md)**.  _Make sure to change static share from practical to abs max_
 
 Power is estimated vectorless (a 50% toggle rate on the data inputs of `multi_adder` and `fir`, matching random data; see `synth/<design>_power.tcl`), not from post-fit gate-level simulation. A comparison on every `multi_adder` build at the same clocks found vectorless within 5% of simulation (3.6% at worst; see [Power estimation method](docs/results.md#power-estimation-method)), and it needs no simulator and runs in minutes rather than hours. `synth/build.sh --power-sim` still runs the simulation when a design needs it.
 
