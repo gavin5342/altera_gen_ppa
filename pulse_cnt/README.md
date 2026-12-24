@@ -64,6 +64,9 @@ pulse_in is double-registered for metastability
 | Cyclone V | 5CEFA9U19C7 | `WIDTH` = 15, `NUM_CHANNELS` = 64 | [`cyclone5_proj/pulse_cnt_5cefa9`](../cyclone5_proj/pulse_cnt_5cefa9/) |
 | MAX 10 | 10M02DCV36C7G | `WIDTH` = 15, `NUM_CHANNELS` = 8 | [`max10_proj/pulse_cnt_10m02`](../max10_proj/pulse_cnt_10m02/) |
 | MAX 10 | 10M50DAF256I6G | `WIDTH` = 15, `NUM_CHANNELS` = 83 | [`max10_proj/pulse_cnt_10m50`](../max10_proj/pulse_cnt_10m50/) |
+| Cyclone 10 GX | 10CX220YU484E6G | `WIDTH` = 15, `NUM_CHANNELS` = 92 | [`cyclone10gx_proj/pulse_cnt_10cx220`](../cyclone10gx_proj/pulse_cnt_10cx220/) |
+| Agilex 3 | A3CY065BM12AE6S | `WIDTH` = 15, `NUM_CHANNELS` = 79 | [`agilex3_proj/pulse_cnt_a3cy065`](../agilex3_proj/pulse_cnt_a3cy065/) |
+| Agilex 3 | A3CW135BM16AE6S | `WIDTH` = 15, `NUM_CHANNELS` = 19 | [`agilex3_proj/pulse_cnt_a3cw135`](../agilex3_proj/pulse_cnt_a3cw135/) |
 
 ## Ports
 

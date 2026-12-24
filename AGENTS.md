@@ -112,7 +112,7 @@ module example_block #(
 
 - At the repository top level, and in every subproject built with **Quartus Prime Lite**, use **only the `search*` tools** of the `quartus-mcp` server (`search_altera_docs`, `search_quartus_msgs`, `search_ip_knowledge_graph`, `search_community_docs`, `search_reference_designs`).
 - Do not call any other `quartus-mcp` tool there (project, compile, report, `ip_*`, `vds_*`, `validate_installation`, etc.). They drive Quartus Prime Pro and do not apply to Lite projects. Run Lite builds with the project's own `synth/` scripts instead.
-- A subproject built with Quartus Prime Pro may allow further `quartus-mcp` tools by stating so in its own `AGENTS.md`.
+- A subproject built with Quartus Prime Pro may allow further `quartus-mcp` tools by stating so in its own `AGENTS.md`. `cyclone10gx_proj/` and `agilex3_proj/` allow all of them; see their `AGENTS.md` for the limits.
 
 ## Results, Plots & Documentation
 

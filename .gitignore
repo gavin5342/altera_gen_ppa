@@ -9,6 +9,9 @@ __pycache__/
 # Generated simulation and synthesis outputs (sim/gen/, synth/gen/)
 gen/
 
+# quartus-mcp report index and job records
+.quartus/
+
 # Questa writes these into whatever directory it is launched from
 transcript
 *.wlf
