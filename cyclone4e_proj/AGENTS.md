@@ -11,7 +11,7 @@ Inherits all rules from the repository root `AGENTS.md`.
 - Each build sets its device and the design's parameters explicitly in `synth/build.tcl`, and its Quartus project is named after the build directory so reports from different builds never share a name.
 - Size `multi_adder` builds to use 80-100% of the logic, fitted for speed as set out in the root `AGENTS.md` (`fit_clock_mhz` just below the Fmax of an over-constrained trial fit; fewer adders if utilization limits Fmax); the embedded RAM and DSP blocks are left unused. `pulse_cnt` builds on these devices run out of I/O pins long before logic, so size them to the largest channel count that fits the pins and meets timing. Record the sizing in the build's `README.md`.
 - **Pin locations** are left unassigned so Quartus chooses them. Do not add `set_location_assignment` lines until the chosen pins are back-annotated. Every pin is 3.3-V LVCMOS through the device-wide default I/O standard in `../synth/create_project.tcl`.
-- Power Analyzer settings are shared in `../synth/create_project.tcl`: typical device, Tj = 70 °C. Power is vectorless by default (`../synth/<design>_power.tcl` sets a design's input toggle rate); `--power-sim` uses the gate-level power simulation instead. State in the build's `README.md` which the reported figures use.
+- Power Analyzer settings are shared in `../synth/create_project.tcl`: typical device, Tj = 70 °C. Power is vectorless only, at the input toggle rate set in `../synth/<design>_power.tcl`; do not use `--power-sim` (see root `AGENTS.md`). State that rate in the build's `README.md`.
 
 ## Tools
 

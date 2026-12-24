@@ -14,7 +14,7 @@ The testbench is run for `WIDTH` = 8 and 15 with one channel, and `WIDTH` = 15 w
 Each channel is a complete pulse width counter with its own `pulse_in[c]` and `miso[c]`. All channels share `sys_clk` and `cs_n`, so one SPI transaction reads every channel in parallel, one bit per clock on each `miso[c]`. Everything below describes one channel.
 
 ## Clock and reset
- - `sys_clk` is a 50 MHz free-running oscillator (20 ns period, 1 count = 20 ns).
+ - `sys_clk` is a free-running oscillator of period T; 1 count = T. Each build runs it at 0.8 × the build's practical Fmax (see [Builds](#builds)); the times below are for T = 20 ns (50 MHz) and scale with T.
  - There is no reset pin. The design relies on the device's power-up register states. A `pulse_in` rising edge restarts the counter and `cs_n` going low reloads the SPI shift register, so normal operation brings all state to a known value.
 
 ## Operation
@@ -28,8 +28,8 @@ pulse_in is double-registered for metastability
  - The pulse is the high time of `pulse_in`.
  - N is the number of consecutive `sys_clk` rising edges at which the synchronized `pulse_in` is high.
  - The stored reading is N-1, saturating at 2^`WIDTH`-1 (32767 for the default `WIDTH` = 15, 255 for `WIDTH` = 8). It does not wrap.
- - Because `pulse_in` is asynchronous, a pulse of width W may give N = floor(W / 20 ns) or ceil(W / 20 ns), so a reading can vary by 1 count from pulse to pulse.
- - A pulse shorter than one clock period (20 ns) may be missed entirely; if it is sampled on one edge it reads 0.
+ - Because `pulse_in` is asynchronous, a pulse of width W may give N = floor(W / T) or ceil(W / T), so a reading can vary by 1 count from pulse to pulse.
+ - A pulse shorter than one clock period T may be missed entirely; if it is sampled on one edge it reads 0.
  - The low time between pulses must also span at least one rising edge of `sys_clk`, or two pulses merge into one.
  - Readings: 0 = 1 cycle, up to 2^`WIDTH`-1 = 2^`WIDTH` cycles or longer:
    - `WIDTH` = 15: 32766 = 32767 cycles (655.34 us), 32767 = 32768 cycles (655.36 us) or longer.
@@ -54,25 +54,27 @@ pulse_in is double-registered for metastability
 
 ## Builds
 
-| Family | Device | Parameters | Build |
-| --- | --- | --- | --- |
-| MAX V | 5M40ZM64C4N | `WIDTH` = 15, `NUM_CHANNELS` = 1 | [`maxv_proj/pulse_cnt_5m40`](../maxv_proj/pulse_cnt_5m40/) |
-| MAX V | 5M2210ZF256C4N | `WIDTH` = 15, `NUM_CHANNELS` = 50 | [`maxv_proj/pulse_cnt_5m2210`](../maxv_proj/pulse_cnt_5m2210/) |
-| Cyclone IV E | EP4CE10U14I7 | `WIDTH` = 15, `NUM_CHANNELS` = 85 | [`cyclone4e_proj/pulse_cnt_ep4ce10`](../cyclone4e_proj/pulse_cnt_ep4ce10/) |
-| Cyclone IV E | EP4CE115F23C7 | `WIDTH` = 15, `NUM_CHANNELS` = 135 | [`cyclone4e_proj/pulse_cnt_ep4ce115`](../cyclone4e_proj/pulse_cnt_ep4ce115/) |
-| Cyclone V | 5CEFA4M13C6 | `WIDTH` = 15, `NUM_CHANNELS` = 64 | [`cyclone5_proj/pulse_cnt_5cefa4`](../cyclone5_proj/pulse_cnt_5cefa4/) |
-| Cyclone V | 5CEFA9U19C7 | `WIDTH` = 15, `NUM_CHANNELS` = 64 | [`cyclone5_proj/pulse_cnt_5cefa9`](../cyclone5_proj/pulse_cnt_5cefa9/) |
-| MAX 10 | 10M02DCV36C7G | `WIDTH` = 15, `NUM_CHANNELS` = 8 | [`max10_proj/pulse_cnt_10m02`](../max10_proj/pulse_cnt_10m02/) |
-| MAX 10 | 10M50DAF256I6G | `WIDTH` = 15, `NUM_CHANNELS` = 83 | [`max10_proj/pulse_cnt_10m50`](../max10_proj/pulse_cnt_10m50/) |
-| Cyclone 10 GX | 10CX220YU484E6G | `WIDTH` = 15, `NUM_CHANNELS` = 92 | [`cyclone10gx_proj/pulse_cnt_10cx220`](../cyclone10gx_proj/pulse_cnt_10cx220/) |
-| Agilex 3 | A3CY065BM12AE6S | `WIDTH` = 15, `NUM_CHANNELS` = 79 | [`agilex3_proj/pulse_cnt_a3cy065`](../agilex3_proj/pulse_cnt_a3cy065/) |
-| Agilex 3 | A3CW135BM16AE6S | `WIDTH` = 15, `NUM_CHANNELS` = 19 | [`agilex3_proj/pulse_cnt_a3cw135`](../agilex3_proj/pulse_cnt_a3cw135/) |
+Each build's `sys_clk` is 0.8 × its practical Fmax, the restricted Fmax at the slowest corner of a trial fit made for speed (see the build's `synth/build.tcl`).
+
+| Family | Device | Parameters | Practical Fmax | `sys_clk` | Build |
+| --- | --- | --- | --- | --- | --- |
+| MAX V | 5M40ZM64C4N | `WIDTH` = 15, `NUM_CHANNELS` = 1 | 105.9 MHz | 84 MHz | [`maxv_proj/pulse_cnt_5m40`](../maxv_proj/pulse_cnt_5m40/) |
+| MAX V | 5M2210ZF256C4N | `WIDTH` = 15, `NUM_CHANNELS` = 50 | 148.6 MHz | 118 MHz | [`maxv_proj/pulse_cnt_5m2210`](../maxv_proj/pulse_cnt_5m2210/) |
+| Cyclone IV E | EP4CE10U14I7 | `WIDTH` = 15, `NUM_CHANNELS` = 85 | 250.0 MHz (I/O limit) | 200 MHz | [`cyclone4e_proj/pulse_cnt_ep4ce10`](../cyclone4e_proj/pulse_cnt_ep4ce10/) |
+| Cyclone IV E | EP4CE115F23C7 | `WIDTH` = 15, `NUM_CHANNELS` = 135 | 271.3 MHz | 217 MHz | [`cyclone4e_proj/pulse_cnt_ep4ce115`](../cyclone4e_proj/pulse_cnt_ep4ce115/) |
+| Cyclone V | 5CEFA4M13C6 | `WIDTH` = 15, `NUM_CHANNELS` = 64 | 367.7 MHz | 294 MHz | [`cyclone5_proj/pulse_cnt_5cefa4`](../cyclone5_proj/pulse_cnt_5cefa4/) |
+| Cyclone V | 5CEFA9U19C7 | `WIDTH` = 15, `NUM_CHANNELS` = 64 | 332.1 MHz | 265 MHz | [`cyclone5_proj/pulse_cnt_5cefa9`](../cyclone5_proj/pulse_cnt_5cefa9/) |
+| MAX 10 | 10M02DCV36C7G | `WIDTH` = 15, `NUM_CHANNELS` = 8 | 298.3 MHz | 238 MHz | [`max10_proj/pulse_cnt_10m02`](../max10_proj/pulse_cnt_10m02/) |
+| MAX 10 | 10M50DAF256I6G | `WIDTH` = 15, `NUM_CHANNELS` = 83 | 325.6 MHz | 260 MHz | [`max10_proj/pulse_cnt_10m50`](../max10_proj/pulse_cnt_10m50/) |
+| Cyclone 10 GX | 10CX220YU484E6G | `WIDTH` = 15, `NUM_CHANNELS` = 92 | 636.1 MHz | 508 MHz | [`cyclone10gx_proj/pulse_cnt_10cx220`](../cyclone10gx_proj/pulse_cnt_10cx220/) |
+| Agilex 3 | A3CY065BM12AE6S | `WIDTH` = 15, `NUM_CHANNELS` = 79 | 414.9 MHz (device limit) | 331 MHz | [`agilex3_proj/pulse_cnt_a3cy065`](../agilex3_proj/pulse_cnt_a3cy065/) |
+| Agilex 3 | A3CW135BM16AE6S | `WIDTH` = 15, `NUM_CHANNELS` = 19 | 414.9 MHz (device limit) | 331 MHz | [`agilex3_proj/pulse_cnt_a3cw135`](../agilex3_proj/pulse_cnt_a3cw135/) |
 
 ## Ports
 
 | Port | Direction | Description |
 | --- | --- | --- |
-| `sys_clk` | input | 50 MHz system clock, also the SPI clock |
+| `sys_clk` | input | System clock (frequency set per build), also the SPI clock |
 | `pulse_in[NUM_CHANNELS-1:0]` | input | Asynchronous pulse to measure, one per channel |
 | `cs_n` | input | SPI chip select, active low, shared by all channels |
 | `miso[NUM_CHANNELS-1:0]` | output (tri-state) | SPI data out, one per channel |

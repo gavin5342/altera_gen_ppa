@@ -9,9 +9,9 @@ Inherits all rules from the repository root `AGENTS.md`.
 
 - Devices: **5M40ZM64C4N** (40 LEs, 4 LABs, 30 I/O) builds are suffixed `_5m40`; **5M2210ZF256C4N** (2210 LEs, 221 LABs, 203 I/O) builds are suffixed `_5m2210`.
 - Each build sets its device and the design's parameters explicitly in `synth/build.tcl`, and its Quartus project is named after the build directory so reports from different builds never share a name.
-- Size large-device builds to use 80-100% of the LEs and record the trial fits in the build's `README.md`. `pulse_cnt` builds must meet 50 MHz; `multi_adder` builds are fitted for speed as set out in the root `AGENTS.md` (`fit_clock_mhz` just below the Fmax of an over-constrained trial fit; fewer adders if utilization limits Fmax).
+- Size large-device builds to use 80-100% of the LEs and record the trial fits in the build's `README.md`. `pulse_cnt` builds are clocked at 0.8 × the practical Fmax (see the root `AGENTS.md`); `multi_adder` builds are fitted for speed as set out in the root `AGENTS.md` (`fit_clock_mhz` just below the Fmax of an over-constrained trial fit; fewer adders if utilization limits Fmax).
 - **Pin locations** are left unassigned so Quartus chooses them. Do not add `set_location_assignment` lines until the chosen pins are back-annotated. Every pin is 3.3-V LVCMOS through the device-wide default I/O standard in `../synth/create_project.tcl`.
-- Power Analyzer settings are shared in `../synth/create_project.tcl`: typical device, Tj = 70 °C. Power is vectorless by default (`../synth/<design>_power.tcl` sets a design's input toggle rate); `--power-sim` uses the gate-level power simulation instead. State in the build's `README.md` which the reported figures use.
+- Power Analyzer settings are shared in `../synth/create_project.tcl`: typical device, Tj = 70 °C. Power is vectorless only, at the input toggle rate set in `../synth/<design>_power.tcl`; do not use `--power-sim` (see root `AGENTS.md`). State that rate in the build's `README.md`.
 
 ## Tools
 

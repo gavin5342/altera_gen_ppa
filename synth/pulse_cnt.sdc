@@ -20,3 +20,9 @@ set_input_delay  -clock sys_clk -max 5.000 [get_ports {cs_n}]
 set_input_delay  -clock sys_clk -min 0.000 [get_ports {cs_n}]
 set_output_delay -clock sys_clk -max 5.000 [get_ports {miso[*]}]
 set_output_delay -clock sys_clk -min 0.000 [get_ports {miso[*]}]
+
+# SPI I/O timing is not analysed until the budgets above are real: the delays
+# keep the ports constrained, and the false paths keep the I/O paths out of
+# slack and Fmax.
+set_false_path -from [get_ports {cs_n}]
+set_false_path -to   [get_ports {miso[*]}]

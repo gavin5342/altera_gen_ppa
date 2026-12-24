@@ -14,7 +14,12 @@
 # has negative slack in any timing corner. Then runs the Power Analyzer twice:
 #   output_files/<build>.fmax.pow.summary  clock at the Timing Analyzer Fmax
 #                                          (slowest corner)
-#   output_files/<build>.pow.summary       clock at 50 MHz
+#   output_files/<build>.pow.summary       clock at the build's fit_clock_mhz
+# and, for designs other than pulse_cnt, a third time:
+#   output_files/<build>.practical.pow.summary  clock at the device's practical
+#                                          Fmax, practical_fmax_mhz in the
+#                                          build.tcl of pulse_cnt_<device> in
+#                                          the same family directory
 # By default toggle rates are vectorless, from the input toggle rate in
 # <design>_power.tcl if it exists (see power_input.tcl). With --power-sim, a
 # design with a power testbench, <design>/tb/<design>_power_tb.sv, takes its
@@ -203,5 +208,23 @@ for ext in pow.summary pow.rpt; do
     mv "output_files/$project.$ext" "output_files/$project.fmax.$ext"
 done
 
-echo "Power at 50 MHz"
-run_power 50mhz 20000
+# The practical Fmax of a device is the Fmax of its pulse_cnt build's trial fit
+# (see the root AGENTS.md); pulse_cnt itself runs at its fit clock.
+practical_tcl="$(dirname "$build_dir")/pulse_cnt_${project##*_}/synth/build.tcl"
+if [ "$design" != pulse_cnt ]; then
+    practical_mhz=$(awk '$1 == "set" && $2 == "practical_fmax_mhz" {print $3}' "$practical_tcl" 2>/dev/null || true)
+    if [ -z "$practical_mhz" ]; then
+        echo "FAIL: no practical_fmax_mhz in $practical_tcl" >&2
+        exit 1
+    fi
+    practical_period_ps=$(awk -v f="$practical_mhz" 'BEGIN {p = 1e6 / f; printf "%d", (p == int(p)) ? p : int(p) + 1}')
+    echo "Power at the practical Fmax: $practical_mhz MHz (period $practical_period_ps ps)"
+    run_power practical "$practical_period_ps"
+    for ext in pow.summary pow.rpt; do
+        mv "output_files/$project.$ext" "output_files/$project.practical.$ext"
+    done
+fi
+
+fit_period_ps=$(awk -v p="$(cat fit_clock_period_ns.txt)" 'BEGIN {printf "%d", p * 1000 + 0.5}')
+echo "Power at the fit clock (period $fit_period_ps ps)"
+run_power fit "$fit_period_ps"
