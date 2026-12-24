@@ -1,5 +1,6 @@
 # Machine-specific tool environment
 setup_env.sh
+setup_env_pro.sh
 
 # Python virtual environment (pip install -r docs/scripts/requirements.txt)
 .venv/

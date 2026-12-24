@@ -43,7 +43,21 @@ set_global_assignment -name NUM_PARALLEL_PROCESSORS ALL
 # The default drives unused pins to ground, which could fight the board while
 # pin locations are unassigned.
 set_global_assignment -name RESERVE_ALL_UNUSED_PINS "AS INPUT TRI-STATED"
-set_global_assignment -name STRATIX_DEVICE_IO_STANDARD "3.3-V LVCMOS"
+# Quartus Prime Pro families run their pins at 1.8 V: Cyclone 10 GX supports at
+# most 1.8 V outside its one 3 V bank, and Agilex 3 has 1.8-3.3 V only on its
+# HVIO pins (40 on the A3CW135).
+switch -- $family {
+    "Cyclone 10 GX" { set io_standard "1.8 V" }
+    "Agilex 3"      { set io_standard "1.8-V LVCMOS" }
+    default         { set io_standard "3.3-V LVCMOS" }
+}
+set_global_assignment -name STRATIX_DEVICE_IO_STANDARD $io_standard
+# Agilex 3 reports the device-wide default but cannot place pins with it alone
+# (error 179009, for any standard); it needs the standard on every pin. A
+# build.tcl assignment to a named pin, e.g. an LVDS sys_clk, takes precedence.
+if {$family eq "Agilex 3"} {
+    set_instance_assignment -name IO_STANDARD $io_standard -to *
+}
 
 # Large devices hold more than the default 5000 iterations of a design's
 # parameterized loops (error 10106), e.g. multi_adder's adder chain.

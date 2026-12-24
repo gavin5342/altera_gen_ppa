@@ -50,8 +50,8 @@ synth/                    # Quartus flow shared by every build (see below)
   1. Run a trial compile (`synth/build.sh --compile-only` on a copy of the build) with `fit_clock_mhz` well above the expected Fmax, and read the Fmax it reaches.
   2. Set the build's `fit_clock_mhz` a few percent below that, so the real build meets timing with no negative slack, and record the trial in `build.tcl` and the build's `README.md`.
   3. If utilization limits Fmax (a fuller device reaches a clearly lower Fmax than a less full one of the same family and speed grade), reduce it through the design parameters (e.g. `NUM_ADDERS`) rather than reporting the low Fmax, and record the trial fits.
-  4. Report the Timing Analyzer's restricted Fmax at the slowest corner. When it is capped by a device limit, say so and give the unrestricted Fmax as well. If the cap is the toggle rate of the clock pin's I/O standard (250 MHz for 3.3-V LVCMOS) and the family has LVDS inputs, set `sys_clk` to LVDS in the build's `build.tcl` (`set_instance_assignment -name IO_STANDARD LVDS -to sys_clk`) and check the bank VCCIO the Fitter chose in the fit report's I/O Bank Usage table.
-  Designs reported only at 50 MHz (e.g. `pulse_cnt`) keep the default `fit_clock_mhz` of 50.
+  4. Report the Timing Analyzer's restricted Fmax at the slowest corner. When it is capped by a device limit, say so and give the unrestricted Fmax as well. If the cap is the toggle rate of the clock pin's I/O standard (e.g. 250 MHz for 3.3-V LVCMOS, or whatever the Timing Analyzer reports for the 1.8 V pins of Cyclone 10 GX and Agilex 3) and the family has LVDS inputs, set `sys_clk` to LVDS in the build's `build.tcl` (`set_instance_assignment -name IO_STANDARD LVDS -to sys_clk`; Agilex 3 uses its LVDS-compatible 1.3 V True Differential Signaling standard instead, see `agilex3_proj/AGENTS.md`) and check the bank VCCIO the Fitter chose in the fit report's I/O Bank Usage table.
+  Designs run at an operating clock rather than at their Fmax (e.g. `pulse_cnt`) set `fit_clock_mhz` to 0.8 × the practical Fmax, the restricted Fmax of the trial in step 1 (with the LVDS clock of step 4 where it fits), and record the trial in `build.tcl` and the build's `README.md`.
 
 
 ## Coding Rules
@@ -98,6 +98,15 @@ module example_block #(
   - Avoid non-synthesizable constructs (e.g. `#` delays, `initial` blocks for reset logic unless explicitly targeting FPGA power-up initialization, dynamic arrays, classes, `fork`/`join`) in synthesizable modules.
   - Keep simulation-only code and testbenches strictly separated from synthesizable RTL.
   - Use explicit bit widths on literals and expressions to avoid Quartus width-mismatch warnings.
+- **Quartus editions.** No single edition supports every family, so the family decides the edition. Set the environment before running `synth/build.sh`:
+
+  | Families | Quartus | Environment |
+  | --- | --- | --- |
+  | MAX V, Cyclone IV E, Cyclone V, MAX 10 (`maxv_proj/`, `cyclone4e_proj/`, `cyclone5_proj/`, `max10_proj/`) | Quartus Prime Lite 25.1std | `source setup_env.sh` |
+  | Cyclone 10 GX, Agilex 3 (`cyclone10gx_proj/`, `agilex3_proj/`) | Quartus Prime Pro 26.3 | `source setup_env_pro.sh` |
+
+  Both environment scripts are machine-specific and ignored by git; they differ only in `QUARTUS_ROOTDIR`, and share the Questa and license settings. Shared RTL must compile in both editions, so keep to the Lite subset of SystemVerilog described in the family `AGENTS.md` files.
+- **Pin I/O standard.** The Lite families use 3.3-V LVCMOS pins. Cyclone 10 GX and Agilex 3 use 1.8 V pins; see their `AGENTS.md` for the Quartus standard names and the LVDS clock option.
 
 ## Quartus MCP (`quartus-mcp`)
 

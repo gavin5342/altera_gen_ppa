@@ -23,6 +23,8 @@ A few representative designs, each with its own testbench, are built for several
 | [`cyclone4e_proj/`](cyclone4e_proj/) | Cyclone IV E builds for the EP4CE10 and EP4CE115 (`<design>_ep4ce10/`, `<design>_ep4ce115/`) |
 | [`cyclone5_proj/`](cyclone5_proj/) | Cyclone V builds for the 5CEFA4 and 5CEFA9 (`<design>_5cefa4/`, `<design>_5cefa9/`) |
 | [`max10_proj/`](max10_proj/) | MAX 10 builds for the 10M02 and 10M50 (`<design>_10m02/`, `<design>_10m50/`) |
+| [`cyclone10gx_proj/`](cyclone10gx_proj/) | Cyclone 10 GX builds for the 10CX220 (`<design>_10cx220/`); Quartus Prime Pro |
+| [`agilex3_proj/`](agilex3_proj/) | Agilex 3 builds for the A3CY065 and A3CW135 (`<design>_a3cy065/`, `<design>_a3cw135/`); Quartus Prime Pro |
 | [`docs/`](docs/) | Results page, data, plots and the scripts that generate them |
 
 Designs are family-independent: RTL and testbenches live once at the top level, and each `<family>_proj/<design>_<device>/synth/build.tcl` sets only the device and design parameters for one build.  Everything shared between builds is in [`synth/`](synth/); build with `synth/build.sh <family>_proj/<design>_<device>`.
@@ -39,6 +41,15 @@ Before running the scripts, set these environment variables for your machine:
 Questa 2025.2 reads its license from `SALT_LICENSE_SERVER`; setting only `LM_LICENSE_FILE` is not enough. Quartus Prime Lite needs no license.
 
 The scripts run the tools from `$QUARTUS_ROOTDIR/bin` and `$QUESTA_ROOTDIR/bin` rather than whatever is first on `PATH`, and stop with an error if a variable is missing. A convenient way to set them is a `setup_env.sh` at the repository root that exports them, run with `source setup_env.sh`. That file is machine-specific and ignored by git.
+
+Two Quartus editions are used, because no single edition supports every family:
+
+| Families | Quartus | Environment |
+| --- | --- | --- |
+| MAX V, Cyclone IV E, Cyclone V, MAX 10 | Quartus Prime Lite 25.1std | `source setup_env.sh` |
+| Cyclone 10 GX, Agilex 3 | Quartus Prime Pro 26.3 | `source setup_env_pro.sh` |
+
+`setup_env_pro.sh` is the same as `setup_env.sh` except that `QUARTUS_ROOTDIR` points at the Pro install (e.g. `/opt/altera/qpro_26_3/quartus`); it keeps the same Questa and license settings, and is also ignored by git. Source the one that matches the build's family before running `synth/build.sh`.
 
 ## Results
 See **[docs/results.md](docs/results.md)**.
@@ -69,6 +80,8 @@ for b in maxv_proj/multi_adder_5m40 maxv_proj/multi_adder_5m2210 \
          max10_proj/multi_adder_10m02 max10_proj/multi_adder_10m50; do
     synth/build.sh $b || break
 done
+# Cyclone 10 GX and Agilex 3 builds need Quartus Prime Pro: build them the same way in a shell where
+# setup_env_pro.sh was sourced instead of setup_env.sh.
 .venv/bin/python docs/scripts/collect_power.py # copy power (50 MHz and Fmax) and adder Fmax from the reports into the CSV
 .venv/bin/python docs/scripts/gen_results.py   # regenerate the table in results.md and the SVG plots
 ```
