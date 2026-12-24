@@ -1,0 +1,65 @@
+family,project,model,tj_c,static_uw
+Cyclone IV E,cyclone4e_proj/multi_adder_ep4ce115,typical,30,162026
+Cyclone IV E,cyclone4e_proj/multi_adder_ep4ce115,typical,50,177471
+Cyclone IV E,cyclone4e_proj/multi_adder_ep4ce115,typical,70,199995
+Cyclone IV E,cyclone4e_proj/multi_adder_ep4ce115,typical,85,224193
+Cyclone IV E,cyclone4e_proj/multi_adder_ep4ce115,maximum,30,224422
+Cyclone IV E,cyclone4e_proj/multi_adder_ep4ce115,maximum,50,285761
+Cyclone IV E,cyclone4e_proj/multi_adder_ep4ce115,maximum,70,365088
+Cyclone IV E,cyclone4e_proj/multi_adder_ep4ce115,maximum,85,445246
+MAX V,maxv_proj/multi_adder_5m2210,typical,30,6330
+MAX V,maxv_proj/multi_adder_5m2210,typical,50,6600
+MAX V,maxv_proj/multi_adder_5m2210,typical,70,7050
+MAX V,maxv_proj/multi_adder_5m2210,typical,85,7608
+MAX V,maxv_proj/multi_adder_5m2210,maximum,30,14064
+MAX V,maxv_proj/multi_adder_5m2210,maximum,50,15252
+MAX V,maxv_proj/multi_adder_5m2210,maximum,70,17142
+MAX V,maxv_proj/multi_adder_5m2210,maximum,85,19212
+Cyclone V,cyclone5_proj/multi_adder_5cefa9,typical,30,535830
+Cyclone V,cyclone5_proj/multi_adder_5cefa9,typical,50,615244
+Cyclone V,cyclone5_proj/multi_adder_5cefa9,typical,70,731596
+Cyclone V,cyclone5_proj/multi_adder_5cefa9,typical,85,853230
+Cyclone V,cyclone5_proj/multi_adder_5cefa9,maximum,30,728286
+Cyclone V,cyclone5_proj/multi_adder_5cefa9,maximum,50,847226
+Cyclone V,cyclone5_proj/multi_adder_5cefa9,maximum,70,1042569
+Cyclone V,cyclone5_proj/multi_adder_5cefa9,maximum,85,1267932
+MAX 10,max10_proj/multi_adder_10m50,typical,30,165048
+MAX 10,max10_proj/multi_adder_10m50,typical,50,180866
+MAX 10,max10_proj/multi_adder_10m50,typical,70,207190
+MAX 10,max10_proj/multi_adder_10m50,typical,85,237984
+MAX 10,max10_proj/multi_adder_10m50,maximum,30,285898
+MAX 10,max10_proj/multi_adder_10m50,maximum,50,316062
+MAX 10,max10_proj/multi_adder_10m50,maximum,70,363445
+MAX 10,max10_proj/multi_adder_10m50,maximum,85,417573
+Cyclone 10 GX,cyclone10gx_proj/multi_adder_10cx220,typical,30,701001
+Cyclone 10 GX,cyclone10gx_proj/multi_adder_10cx220,typical,50,1041165
+Cyclone 10 GX,cyclone10gx_proj/multi_adder_10cx220,typical,70,1564281
+Cyclone 10 GX,cyclone10gx_proj/multi_adder_10cx220,typical,85,2135205
+Cyclone 10 GX,cyclone10gx_proj/multi_adder_10cx220,maximum,30,1401876
+Cyclone 10 GX,cyclone10gx_proj/multi_adder_10cx220,maximum,50,2082276
+Cyclone 10 GX,cyclone10gx_proj/multi_adder_10cx220,maximum,70,3128589
+Cyclone 10 GX,cyclone10gx_proj/multi_adder_10cx220,maximum,85,4270293
+Agilex 3,agilex3_proj/multi_adder_a3cw135,typical,30,181000
+Agilex 3,agilex3_proj/multi_adder_a3cw135,typical,50,277000
+Agilex 3,agilex3_proj/multi_adder_a3cw135,typical,70,490000
+Agilex 3,agilex3_proj/multi_adder_a3cw135,typical,85,804000
+Agilex 3,agilex3_proj/multi_adder_a3cw135,maximum,30,259000
+Agilex 3,agilex3_proj/multi_adder_a3cw135,maximum,50,396000
+Agilex 3,agilex3_proj/multi_adder_a3cw135,maximum,70,701000
+Agilex 3,agilex3_proj/multi_adder_a3cw135,maximum,85,1148000
+Agilex 5E group B,agilex5_proj/multi_adder_a5ec013,typical,30,208000
+Agilex 5E group B,agilex5_proj/multi_adder_a5ec013,typical,50,310000
+Agilex 5E group B,agilex5_proj/multi_adder_a5ec013,typical,70,526000
+Agilex 5E group B,agilex5_proj/multi_adder_a5ec013,typical,85,834000
+Agilex 5E group B,agilex5_proj/multi_adder_a5ec013,maximum,30,298000
+Agilex 5E group B,agilex5_proj/multi_adder_a5ec013,maximum,50,444000
+Agilex 5E group B,agilex5_proj/multi_adder_a5ec013,maximum,70,752000
+Agilex 5E group B,agilex5_proj/multi_adder_a5ec013,maximum,85,1191000
+Agilex 5E group A,agilex5_proj/multi_adder_a5ec065,typical,30,510000
+Agilex 5E group A,agilex5_proj/multi_adder_a5ec065,typical,50,826000
+Agilex 5E group A,agilex5_proj/multi_adder_a5ec065,typical,70,1510000
+Agilex 5E group A,agilex5_proj/multi_adder_a5ec065,typical,85,2492000
+Agilex 5E group A,agilex5_proj/multi_adder_a5ec065,maximum,30,728000
+Agilex 5E group A,agilex5_proj/multi_adder_a5ec065,maximum,50,1181000
+Agilex 5E group A,agilex5_proj/multi_adder_a5ec065,maximum,70,2158000
+Agilex 5E group A,agilex5_proj/multi_adder_a5ec065,maximum,85,3587000

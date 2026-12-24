@@ -32,6 +32,7 @@ synth/                    # Quartus flow shared by every build (see below)
 | - build.sh              # synth/build.sh <family>_proj/<design>_<device>: compile, checks, power
 | - create_project.tcl    # project settings shared by all builds, incl. Power Analyzer conditions
 | - sta_report.tcl        # clock and slack summary
+| - static_vs_tj.sh       # static power at Tj 30-85 C, typical and maximum model, on an existing compile
 | - <design>.sdc          # timing constraints of one design, shared by all its builds
 <family>_proj/            # e.g. maxv_proj/
 | - AGENTS.md             # family/device and Quartus edition rules
@@ -42,6 +43,7 @@ synth/                    # Quartus flow shared by every build (see below)
 | - | - | - gen/          # output directory for reports, db and programming files
 ```
 
+- **Agilex 5 E-Series is two families in the results.** Group B and group A (the letter after the density in the part number: A5EC013**B**M16AE4S is group B, A5EC065**A**B23AE1V group A) differ in dies, speed grades and core voltage, so every table, plot and CSV (`docs/data/families.csv`, `docs/data/static_vs_tj.csv`) reports them as separate families named `Agilex 5E group B` and `Agilex 5E group A`, each with its own smallest and largest device, colour and row. Never merge or average them into one "Agilex 5" entry. Both are built in the one `agilex5_proj/` directory; Quartus itself names both family `Agilex 5`, so family-dependent flow settings in `synth/` match on `Agilex 5` and cover both.
 - Never copy RTL into a `<family>_proj/` directory. Differences between families are handled with parameters, set per build.
 - When adding a family build for a design, add it to the design's `README.md` Builds table.
 - Keep the minimum in a build directory: only what differs between builds goes in its `synth/build.tcl`. Anything two builds would share (project and tool settings, Power Analyzer settings, timing constraints, build steps and checks) goes in the top-level `synth/`. Family-specific needs are derived from the device where possible (e.g. family from the part number) rather than copied into each build.
@@ -103,7 +105,7 @@ module example_block #(
   | Families | Quartus | Environment |
   | --- | --- | --- |
   | MAX V, Cyclone IV E, Cyclone V, MAX 10 (`maxv_proj/`, `cyclone4e_proj/`, `cyclone5_proj/`, `max10_proj/`) | Quartus Prime Lite 25.1std | `source setup_env.sh` |
-  | Cyclone 10 GX, Agilex 3 (`cyclone10gx_proj/`, `agilex3_proj/`) | Quartus Prime Pro 26.3 | `source setup_env_pro.sh` |
+  | Cyclone 10 GX, Agilex 3, Agilex 5 (`cyclone10gx_proj/`, `agilex3_proj/`, `agilex5_proj/`) | Quartus Prime Pro 26.3 | `source setup_env_pro.sh` |
 
   Both environment scripts are machine-specific and ignored by git; they differ only in `QUARTUS_ROOTDIR`, and share the Questa and license settings. Shared RTL must compile in both editions, so keep to the Lite subset of SystemVerilog described in the family `AGENTS.md` files.
 - **Pin I/O standard.** The Lite families use 3.3-V LVCMOS pins. Cyclone 10 GX and Agilex 3 use 1.8 V pins; see their `AGENTS.md` for the Quartus standard names and the LVDS clock option.

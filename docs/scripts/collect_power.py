@@ -25,10 +25,15 @@ where the family has no fir build), for:
   - fir_fmax_*_mhz and fir_total_power_{50m,100m,practical,fmax}_*_mw, as above
   - fir_ops_per_clock_*: NUM_FILTERS x (NUM_TAPS multiplies + NUM_TAPS - 1
     adds), from the parameters in <project>/synth/build.tcl
+It also writes docs/data/static_vs_tj.csv: the static power, computed as for
+static_power_*_uw, of each family's `power_project_largest` build with the
+typical and the maximum device model at each junction temperature of
+synth/static_vs_tj.sh, from <name>.static.<model>.tj<Tj>.pow.rpt.
 A build that has no reports yet leaves its columns unchanged, with a warning, as
 does a single missing spot-point report. A Quartus Lite power report whose sys_clk
 is not at the expected clock (a stale report) stops the script.
-Build the projects first (synth/build.sh <project>), then run:
+Build the projects first (synth/build.sh <project>, and synth/static_vs_tj.sh
+<project> for the largest device), then run:
     .venv/bin/python docs/scripts/collect_power.py
     .venv/bin/python docs/scripts/gen_results.py
 """
@@ -42,6 +47,11 @@ from practical_fmax import practical_fmax_mhz
 
 REPO = Path(__file__).resolve().parents[2]
 CSV_PATH = REPO / "docs" / "data" / "families.csv"
+STATIC_TJ_CSV = REPO / "docs" / "data" / "static_vs_tj.csv"
+STATIC_TJ_FIELDS = ["family", "project", "model", "tj_c", "static_uw"]
+# Device models and junction temperatures of synth/static_vs_tj.sh.
+STATIC_MODELS = ("typical", "maximum")
+STATIC_TJS_C = (30, 50, 70, 85)
 
 # The first Fmax Summary is the slowest timing corner on multi-corner devices,
 # e.g. "; Slow 1200mV 85C Model Fmax Summary".
@@ -214,11 +224,44 @@ def collect_fir(row, size, project):
           + ", ".join(printed))
 
 
+def collect_static_vs_tj(families):
+    """Rows of static_vs_tj.csv for each family's largest device. A family whose
+    reports are missing keeps its previous rows, with a warning."""
+    previous = []
+    if STATIC_TJ_CSV.exists():
+        with STATIC_TJ_CSV.open(newline="") as f:
+            previous = list(csv.DictReader(f))
+    rows = []
+    for fam in families:
+        project = fam["power_project_largest"].strip()
+        try:
+            points = [
+                (model, tj, static_power_uw(REPO / project, f"static.{model}.tj{tj}.pow.rpt"))
+                for model in STATIC_MODELS for tj in STATIC_TJS_C
+            ]
+        except NotBuilt as e:
+            print(f"warning: {fam['family']} static power against Tj: {e}; "
+                  f"run synth/static_vs_tj.sh {project}; left unchanged", file=sys.stderr)
+            rows += [r for r in previous if r["family"] == fam["family"] and r["project"] == project]
+            continue
+        rows += [
+            {"family": fam["family"], "project": project, "model": model, "tj_c": str(tj), "static_uw": f"{uw:.0f}"}
+            for model, tj, uw in points
+        ]
+        print(f"{fam['family']} static power against Tj: {project} "
+              + ", ".join(f"{model} {tj} C {uw:.0f} uW" for model, tj, uw in points))
+    with STATIC_TJ_CSV.open("w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=STATIC_TJ_FIELDS, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
 def main():
     with CSV_PATH.open(newline="") as f:
         reader = csv.DictReader(f)
         fields = reader.fieldnames
         rows = list(reader)
+    collect_static_vs_tj(rows)
     for row in rows:
         for size in ("smallest", "largest"):
             for column, collect in (("power_project", collect_adder), ("fir_project", collect_fir)):
