@@ -2,14 +2,17 @@
 """Copy power and Fmax from Quartus reports into docs/data/families.csv.
 
 For each family, the `power_project_smallest` and `power_project_largest` columns
-name the build directories (relative to the repository root) for the smallest and
-largest device. For each one set, writes the matching `_smallest` / `_largest`
-columns:
-  - practical_fmax_*_mhz: the device's practical Fmax, the lower of
-    practical_fmax_mhz in the build.tcl of pulse_cnt_<device> in the same
-    family directory and the adder Fmax below
-  - total_power_*_mw: Total Thermal (Quartus Pro: On-Chip) Power Dissipation
-    with the clock at the practical Fmax, from <name>.practical.pow.summary
+name the multi_adder build directories (relative to the repository root) for the
+smallest and largest device. For each one set, writes the matching `_smallest` /
+`_largest` columns:
+  - adder_fmax_*_mhz: restricted Fmax of sys_clk from <name>.sta.rpt
+  - practical_fmax_*_mhz: the device's practical Fmax (see practical_fmax.py:
+    the lower of the family's fastest Nios V core and the device's pulse_cnt
+    Fmax), or the adder Fmax if that is lower
+  - adder_total_power_{50m,100m,practical,fmax}_*_mw: Total Thermal (Quartus
+    Pro: On-Chip) Power Dissipation with the clock at 50 MHz, 100 MHz, the
+    practical Fmax and the adder Fmax, from <name>.{f50,f100,practical,fmax}.pow.summary
+    ("n/a" where the spot clock is above the build's Fmax)
   - static_power_*_uw: static power from <name>.practical.pow.rpt. Quartus
     Lite: sum over every supply rail of static current ("Current Drawn from
     Voltage Supplies Summary") x voltage ("Operating Conditions Used", or for
@@ -17,15 +20,14 @@ columns:
     Pro: the same from "Current Drawn per Supply" and "I/O Current Drawn per
     Supply". Agilex: Total Static Power Dissipation (Before Savings) plus the
     (negative) Static Power Dissipation Savings.
-  - adder_fmax_*_mhz: restricted Fmax of sys_clk from <name>.sta.rpt
-  - total_power_fmax_*_mw: total power as above with the clock at that Fmax,
-    from <name>.fmax.pow.summary
 Likewise `fir_project_smallest` / `fir_project_largest` name the fir builds ("n/a"
 where the family has no fir build), for:
-  - fir_fmax_*_mhz and fir_total_power_fmax_*_mw, as above
+  - fir_fmax_*_mhz and fir_total_power_{50m,100m,practical,fmax}_*_mw, as above
   - fir_ops_per_clock_*: NUM_FILTERS x (NUM_TAPS multiplies + NUM_TAPS - 1
     adds), from the parameters in <project>/synth/build.tcl
-A build that has no reports yet leaves its columns unchanged, with a warning.
+A build that has no reports yet leaves its columns unchanged, with a warning, as
+does a single missing spot-point report. A Quartus Lite power report whose sys_clk
+is not at the expected clock (a stale report) stops the script.
 Build the projects first (synth/build.sh <project>), then run:
     .venv/bin/python docs/scripts/collect_power.py
     .venv/bin/python docs/scripts/gen_results.py
@@ -35,6 +37,8 @@ import csv
 import re
 import sys
 from pathlib import Path
+
+from practical_fmax import practical_fmax_mhz
 
 REPO = Path(__file__).resolve().parents[2]
 CSV_PATH = REPO / "docs" / "data" / "families.csv"
@@ -63,7 +67,8 @@ PRO_IO_TABLE_RE = re.compile(r"^; I/O Current Drawn per Supply .*?\n\n", re.MULT
 PRO_IO_ROW_RE = re.compile(r"^; (VCC\w*)\s+; ([0-9.]+)V\s+; [0-9.]+ mA\s+; [0-9.]+ mA\s+; [0-9.]+ mA\s+; ([0-9.]+) mA\s+;", re.MULTILINE)
 
 
-PRACTICAL_RE = re.compile(r"^set practical_fmax_mhz ([0-9.]+)", re.MULTILINE)
+# Quartus Lite "Clock Domain" table row: clock ; frequency (MHz) ; ...
+POWER_CLOCK_RE = re.compile(r"^; sys_clk\s+; ([0-9.]+)\s+;", re.MULTILINE)
 
 
 class NotBuilt(Exception):
@@ -135,15 +140,6 @@ def static_power_uw(project_dir, suffix="pow.rpt"):
     return power_mw * 1e3
 
 
-def practical_fmax_mhz(project_dir):
-    """practical_fmax_mhz from the build.tcl of the device's pulse_cnt build."""
-    device = project_dir.name.rsplit("_", 1)[1]
-    path = project_dir.parent / f"pulse_cnt_{device}" / "synth" / "build.tcl"
-    match = PRACTICAL_RE.search(path.read_text()) if path.exists() else None
-    if not match:
-        sys.exit(f"set practical_fmax_mhz not found in {path}")
-    return float(match.group(1))
-
 
 def fir_ops_per_clock(project_dir):
     path = project_dir / "synth" / "build.tcl"
@@ -156,30 +152,66 @@ def fir_ops_per_clock(project_dir):
     return filters * (2 * taps - 1)
 
 
+def check_power_clock(project_dir, suffix, expected_mhz):
+    """Fail if a Quartus Lite power report ran sys_clk at another frequency (a stale
+    report); Quartus Pro reports do not list clock frequencies, so they are not checked."""
+    path, text = read_report(project_dir, suffix)
+    match = POWER_CLOCK_RE.search(text)
+    # build.sh rounds the period up to whole ps, so the clock may be slightly slower.
+    if match and not expected_mhz * 0.995 <= float(match.group(1)) <= expected_mhz * 1.0001:
+        sys.exit(f"{path} has sys_clk at {match.group(1)} MHz, not {expected_mhz:g} MHz: "
+                 f"run synth/build.sh --power-only {project_dir.relative_to(REPO)}")
+
+
+# Power runs of synth/build.sh other than at Fmax: CSV column label, report
+# label, and clock in MHz (None: the device's practical Fmax).
+SPOTS = (("50m", "f50", 50.0), ("100m", "f100", 100.0), ("practical", "practical", None))
+
+
+def collect_power_points(row, size, project, prefix, fmax):
+    """<prefix>_total_power_{50m,100m,practical,fmax}_<size>_mw. A spot clock above
+    the build's Fmax is n/a; the practical run is clamped to Fmax as in build.sh."""
+    total_fmax = total_power_mw(REPO / project, "fmax.pow.summary")
+    row[f"{prefix}_total_power_fmax_{size}_mw"] = f"{total_fmax:g}"
+    printed = [f"{total_fmax:g} mW at Fmax"]
+    for column, label, mhz in SPOTS:
+        key = f"{prefix}_total_power_{column}_{size}_mw"
+        if mhz is None:
+            mhz = min(practical_fmax_mhz(REPO / project), fmax)
+        elif mhz > fmax:
+            row[key] = "n/a"
+            continue
+        try:
+            check_power_clock(REPO / project, f"{label}.pow.rpt", mhz)
+            total = total_power_mw(REPO / project, f"{label}.pow.summary")
+        except NotBuilt as e:
+            print(f"warning: {row['family']} {size}: {e}; {key} left unchanged", file=sys.stderr)
+            continue
+        row[key] = f"{total:g}"
+        printed.append(f"{total:g} mW at {mhz:g} MHz")
+    return printed
+
+
 def collect_adder(row, size, project):
     fmax = fmax_mhz(REPO / project)
     practical = min(practical_fmax_mhz(REPO / project), fmax)
     row[f"practical_fmax_{size}_mhz"] = f"{practical:g}"
-    total = total_power_mw(REPO / project, "practical.pow.summary")
-    static = static_power_uw(REPO / project, "practical.pow.rpt")
-    total_fmax = total_power_mw(REPO / project, "fmax.pow.summary")
-    row[f"total_power_{size}_mw"] = f"{total:g}"
-    row[f"static_power_{size}_uw"] = f"{static:.0f}"
     row[f"adder_fmax_{size}_mhz"] = f"{fmax:g}"
-    row[f"total_power_fmax_{size}_mw"] = f"{total_fmax:g}"
-    print(f"{row['family']} {size}: {project} total {total:g} mW at the practical Fmax ({practical:g} MHz), "
-          f"static {static:.0f} uW, Fmax {fmax:g} MHz, total {total_fmax:g} mW at Fmax")
+    printed = collect_power_points(row, size, project, "adder", fmax)
+    static = static_power_uw(REPO / project, "practical.pow.rpt")
+    row[f"static_power_{size}_uw"] = f"{static:.0f}"
+    print(f"{row['family']} {size}: {project} Fmax {fmax:g} MHz, static {static:.0f} uW, total "
+          + ", ".join(printed))
 
 
 def collect_fir(row, size, project):
     fmax = fmax_mhz(REPO / project)
-    total_fmax = total_power_mw(REPO / project, "fmax.pow.summary")
     ops = fir_ops_per_clock(REPO / project)
     row[f"fir_fmax_{size}_mhz"] = f"{fmax:g}"
-    row[f"fir_total_power_fmax_{size}_mw"] = f"{total_fmax:g}"
     row[f"fir_ops_per_clock_{size}"] = str(ops)
-    print(f"{row['family']} {size}: {project} Fmax {fmax:g} MHz, {ops} ops per clock, "
-          f"total {total_fmax:g} mW at Fmax")
+    printed = collect_power_points(row, size, project, "fir", fmax)
+    print(f"{row['family']} {size}: {project} Fmax {fmax:g} MHz, {ops} ops per clock, total "
+          + ", ".join(printed))
 
 
 def main():
