@@ -3,8 +3,7 @@
 // Delays d_i by exactly DELAY clocks (DELAY >= 1).
 // DELAY <= 2: a register chain. Otherwise a circular buffer in a RAM of
 // DELAY - 1 words, followed by an output register. The caller supplies the
-// buffer pointers so that every delay line of a filter shares one counter:
-// waddr_i steps 0 .. DELAY-2 and wraps, raddr_i = waddr_i + 1 (mod DELAY-1).
+// buffer pointers: waddr_i steps 0 .. DELAY-2 and wraps, raddr_i = waddr_i + 1 (mod DELAY-1).
 // The word read at raddr_i was written DELAY - 2 clocks earlier; the RAM read
 // and output registers add 2 clocks.
 module fir_delay #(

@@ -19,7 +19,7 @@ Everything under `synth/gen/` is generated and not tracked. Back-annotated pin l
 
 `data_i` and `msb_o` are false paths in [`multi_adder.sdc`](../../synth/multi_adder.sdc): they only feed and observe the adders in this benchmark, so Fmax is set by the register-to-register adder paths: 334.22 MHz at the slowest corner.
 
-The build is fitted for speed rather than for 50 MHz, because the Fitter stops optimizing once its constraint is met. A trial compile over-constrained to 400 MHz reached 322.3 MHz, so `fit_clock_mhz` is set to 305 MHz, which the build meets with no negative slack.
+The build is fitted for speed rather than for 50 MHz, because the Fitter stops optimizing once its constraint is met. Trial compiles over-constrained to 400 MHz reached 322.3, 302.8, 319.1 and 313.6 MHz (Fitter seeds 1-4), so `fit_clock_mhz` is set to 305 MHz, which the build meets with no negative slack. The critical paths are routes between consecutive adders, each adder's sum register placed in the next LAB along the chain. With `PIPE_INTERVAL` = 2 the same trials reached 340.6, 343.1 and 349.3 MHz (seeds 2-4), about 10% more, and a full build reached 359.97 MHz, but the pipeline registers raised energy per add at Fmax from 1.47 to 1.73 pJ, so the build does not use them. `PIPE_INTERVAL` = 4 failed to fit on two of four seeds, and a register after every adder needed 2086 LABs.
 
 ## Pins
 All pins use the 3.3-V LVCMOS I/O standard. Pin locations are not assigned yet: Quartus picks them, and they will be back-annotated into `synth/build.tcl` later. See [Ports](../../multi_adder/README.md#ports) for the pin functions.

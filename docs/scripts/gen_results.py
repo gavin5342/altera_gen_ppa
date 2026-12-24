@@ -6,6 +6,7 @@ Usage (from the repository root):
 """
 
 import csv
+from decimal import ROUND_DOWN, Decimal
 from pathlib import Path
 
 import matplotlib
@@ -90,6 +91,23 @@ def fmt_si_range(smallest, largest, exp, unit, sig=3):
     return f"{a} {ua}-{b} {ub}".rstrip()
 
 
+def fmt_count(value, sig=4):
+    """Count with a K or M modifier, truncated (not rounded) to sig significant figures."""
+    if value is None:
+        return "?"
+    d = Decimal(str(value))
+    scale, suffix = next((s, p) for s, p in ((10**6, "M"), (10**3, "K"), (1, "")) if d >= s or s == 1)
+    d /= scale
+    if d != 0:
+        d = d.quantize(Decimal(1).scaleb(d.adjusted() - sig + 1), rounding=ROUND_DOWN)
+    return f"{d.normalize():f}{suffix}"
+
+
+def fmt_count_range(smallest, largest):
+    a, b = fmt_count(smallest), fmt_count(largest)
+    return a if a == b else f"{a}-{b}"
+
+
 def energy_pj_per_add(total_power_mw, adds_per_clock, fmax_mhz):
     """Total power divided by the theoretical maximum add rate, in pJ per add."""
     if None in (total_power_mw, adds_per_clock, fmax_mhz):
@@ -124,9 +142,9 @@ def load_families():
             fam[f"logic_density_{size}"] = logic_density(
                 fam[f"le_{size}"], fam[f"package_{size}_w_mm"], fam[f"package_{size}_h_mm"]
             )
-            # Conservative: power and add rate at the practical fmax (50 MHz).
+            # Conservative: power and add rate at the device's practical fmax.
             fam[f"energy_cons_{size}_pj"] = energy_pj_per_add(
-                fam[f"total_power_{size}_mw"], fam[f"adds_per_clock_{size}"], fam["fmax_mhz"]
+                fam[f"total_power_{size}_mw"], fam[f"adds_per_clock_{size}"], fam[f"practical_fmax_{size}_mhz"]
             )
             # Max: power and add rate at the multi_adder build's own Fmax.
             fam[f"energy_max_{size}_pj"] = energy_pj_per_add(
@@ -171,8 +189,8 @@ def markdown_table(families):
             fam["family"] + ("[^pro]" if fam["family"] in PRO_FAMILIES else ""),
             fmt(fam["year"]),
             f"{fmt(fam['process_nm'])}nm",
-            fmt_si_range(fam["le_smallest"], fam["le_largest"], 0, ""),
-            fmt_si(fam["fmax_mhz"], 6, "Hz"),
+            fmt_count_range(fam["le_smallest"], fam["le_largest"]),
+            fmt_si_range(fam["practical_fmax_smallest_mhz"], fam["practical_fmax_largest_mhz"], 6, "Hz"),
             fmt_si_range(fam["adder_fmax_smallest_mhz"], fam["adder_fmax_largest_mhz"], 6, "Hz"),
             fmt_si_range(fam["static_power_smallest_uw"], fam["static_power_largest_uw"], -6, "W"),
             fmt_si_range(fam["total_power_smallest_mw"], fam["total_power_largest_mw"], -3, "W"),
@@ -182,13 +200,13 @@ def markdown_table(families):
             fmt_si_range(fam["energy_cons_smallest_pj"], fam["energy_cons_largest_pj"], -12, "J"),
             fmt_si_range(fam["energy_max_smallest_pj"], fam["energy_max_largest_pj"], -12, "J"),
         ]
-        if fam["fir_project_smallest"] or fam["fir_project_largest"]:
+        if fam["fir_project_smallest"].strip() == "n/a":
+            cells += ["n/a", "n/a"]
+        else:
             cells += [
                 fmt_si_range(fam["fir_mops_smallest"], fam["fir_mops_largest"], 6, "OPS"),
                 fmt_si_range(fam["fir_energy_smallest_pj"], fam["fir_energy_largest_pj"], -12, "J"),
             ]
-        else:
-            cells += ["n/a", "n/a"]
         lines.append("| " + " | ".join(cells) + " |")
     lines += [
         "",
@@ -197,6 +215,9 @@ def markdown_table(families):
         "Adder fmax, total and static power are copied from the Quartus Timing Analyzer and Power Analyzer reports of the builds in the CSV's `power_project_smallest` / `power_project_largest` columns "
         "(static = sum of static current × voltage over every supply rail in the report; the report gives currents to 0.01 mA) "
         "by [`scripts/collect_power.py`](scripts/collect_power.py). "
+        "Practical fmax is the lower of each device's [`pulse_cnt`](../pulse_cnt/README.md) Fmax (`practical_fmax_mhz` in the build's `build.tcl`) "
+        "and its adder fmax; "
+        "total and static power are with the clock at the practical fmax. "
         "Ranges are smallest device - largest device in the family, or a single value where only one device is built "
         "(Cyclone 10 GX); `?` is not yet measured. Agilex 3 is made on Intel 7, a 10 nm-class process.",
         "",
@@ -204,7 +225,7 @@ def markdown_table(families):
         "sized to fill about 80% of each device's DSP multipliers, block RAM and logic. "
         "OPS = operations per clock × the build's Fmax, counting each filter tap's multiply and each add of its adder tree "
         "(`NUM_FILTERS` × (2 × `NUM_TAPS` - 1) per clock); energy efficiency = total power at that Fmax / OPS. "
-        "n/a: MAX V has no multipliers or block RAM.",
+        "n/a: MAX V has no multipliers or block RAM, so it has no fir build.",
         "",
         "[^pro]: Built with Quartus Prime Pro 26.3, which supports these families; the other families are built with "
         "Quartus Prime Lite 25.1std, which does not support them.",
@@ -256,9 +277,9 @@ def power_method_table():
 
 
 SERIES = [
-    ("energy_cons_smallest_pj", "smallest device, conservative (50 MHz)", "#1f77b4"),
+    ("energy_cons_smallest_pj", "smallest device, conservative (practical fmax)", "#1f77b4"),
     ("energy_max_smallest_pj", "smallest device, max (adder Fmax)", "#aec7e8"),
-    ("energy_cons_largest_pj", "largest device, conservative (50 MHz)", "#ff7f0e"),
+    ("energy_cons_largest_pj", "largest device, conservative (practical fmax)", "#ff7f0e"),
     ("energy_max_largest_pj", "largest device, max (adder Fmax)", "#ffbb78"),
 ]
 

@@ -4,7 +4,8 @@
 # filter and channel; register delay lines (2 channels); a 3-deep RAM delay
 # line with non-power-of-two taps and register coefficients; a mix of
 # register and RAM coefficients with logic multipliers and memories; and
-# FP32 and FP16.
+# FP32 and FP16; and INT8 with 3-stage logic multipliers, coefficients loaded
+# over 3 clocks and a 3-bit folded output.
 # Requires QUESTA_ROOTDIR and SALT_LICENSE_SERVER (see README.md).
 set -euo pipefail
 
@@ -27,6 +28,7 @@ runs=(
     "-gMULT_WIDTH=27 -gNUM_TAPS=6 -gNUM_FILTERS=4 -gNUM_CHANNELS=7 -gNUM_COEF_REG_FILTERS=1 -gNUM_LOGIC_RAM_FILTERS=2 -gNUM_LOGIC_MULT_FILTERS=1"
     "-gDATA_TYPE=\"FP32\" -gNUM_TAPS=6 -gNUM_FILTERS=2 -gNUM_CHANNELS=5"
     "-gDATA_TYPE=\"FP16\" -gNUM_TAPS=7 -gNUM_FILTERS=3 -gNUM_CHANNELS=8 -gNUM_LOGIC_MULT_FILTERS=1"
+    "-gMULT_WIDTH=8 -gNUM_TAPS=4 -gNUM_FILTERS=3 -gNUM_CHANNELS=6 -gNUM_COEF_REG_FILTERS=1 -gNUM_LOGIC_MULT_FILTERS=2 -gLOGIC_MUL_LATENCY=3 -gCOEF_LOAD_CLOCKS=3 -gOUT_WIDTH=3"
 )
 
 : > sim.log

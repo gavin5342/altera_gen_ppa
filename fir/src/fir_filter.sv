@@ -49,26 +49,30 @@ module fir_filter #(
 
     // Local copies of the counters and coefficient write registers keep the
     // fan-out per filter; dont_merge stops Quartus sharing them between
-    // filters.
-    (* dont_merge *) logic [CHAN_AW-1:0] chan_q;       // channel of x_i
-    (* dont_merge *) logic [DLY_AW-1:0]  dly_waddr_q;
-    (* dont_merge *) logic [DLY_AW-1:0]  dly_raddr_q;
+    // filters. Each tap also has its own counters: the fitter packs RAMs that
+    // share a clock and address nets into one memory block, so shared
+    // counters would put several delay lines in one block.
+    // chan_q is one channel ahead of x_i: the coefficient RAM read address.
+    (* dont_merge *) logic [CHAN_AW-1:0] chan_q      [0:NUM_TAPS-1];
+    (* dont_merge *) logic [DLY_AW-1:0]  dly_waddr_q [0:NUM_TAPS-1];
+    (* dont_merge *) logic [DLY_AW-1:0]  dly_raddr_q [0:NUM_TAPS-1];
 
     always_ff @(posedge sys_clk or posedge sys_rst) begin
-        if (sys_rst) begin
-            chan_q      <= '0;
-            dly_waddr_q <= '0;
-            dly_raddr_q <= DLY_AW'(1);
-        end else begin
-            chan_q      <= (chan_q == CHAN_AW'(NUM_CHANNELS - 1)) ? '0 : chan_q + 1'b1;
-            dly_waddr_q <= (dly_waddr_q == DLY_AW'(DLY_DEPTH - 1)) ? '0 : dly_waddr_q + 1'b1;
-            dly_raddr_q <= (dly_raddr_q == DLY_AW'(DLY_DEPTH - 1)) ? '0 : dly_raddr_q + 1'b1;
+        for (int k = 0; k < NUM_TAPS; k++) begin
+            if (sys_rst) begin
+                chan_q[k]      <= CHAN_AW'(1 % NUM_CHANNELS);
+                dly_waddr_q[k] <= '0;
+                dly_raddr_q[k] <= DLY_AW'(1);
+            end else begin
+                chan_q[k]      <= (chan_q[k] == CHAN_AW'(NUM_CHANNELS - 1)) ? '0 : chan_q[k] + 1'b1;
+                dly_waddr_q[k] <= (dly_waddr_q[k] == DLY_AW'(DLY_DEPTH - 1)) ? '0 : dly_waddr_q[k] + 1'b1;
+                dly_raddr_q[k] <= (dly_raddr_q[k] == DLY_AW'(DLY_DEPTH - 1)) ? '0 : dly_raddr_q[k] + 1'b1;
+            end
         end
     end
 
     (* dont_merge *) logic               cw_we_q, cw_all_q;
     (* dont_merge *) logic [TAP_AW-1:0]  cw_tap_q;
-    (* dont_merge *) logic [CHAN_AW-1:0] cw_chan_q;
     (* dont_merge *) logic [WIDTH-1:0]   cw_data_q;
 
     always_ff @(posedge sys_clk or posedge sys_rst) begin
@@ -79,9 +83,28 @@ module fir_filter #(
     always_ff @(posedge sys_clk) begin
         cw_all_q  <= coef_all_i;
         cw_tap_q  <= coef_tap_i;
-        cw_chan_q <= coef_chan_i;
         cw_data_q <= coef_i;
     end
+
+    // Each tap's write enable is decoded into a register, so the data and
+    // channel take one more register stage to stay aligned with it. Only
+    // coefficient RAMs use the channel.
+    (* dont_merge *) logic [WIDTH-1:0]   cw_data2_q;
+
+    always_ff @(posedge sys_clk) begin
+        cw_data2_q <= cw_data_q;
+    end
+
+    generate
+        if (COEF_RAM) begin : g_cw_chan
+            (* dont_merge *) logic [CHAN_AW-1:0] cw_chan_q, cw_chan2_q;
+
+            always_ff @(posedge sys_clk) begin
+                cw_chan_q  <= coef_chan_i;
+                cw_chan2_q <= cw_chan_q;
+            end
+        end
+    endgenerate
 
     logic [WIDTH-1:0]                x_q;
     logic [WIDTH-1:0]                tap  [0:NUM_TAPS-1];
@@ -98,7 +121,11 @@ module fir_filter #(
     generate
         for (k = 0; k < NUM_TAPS; k++) begin : g_tap
             logic coef_we;
-            assign coef_we = cw_we_q && (cw_all_q || cw_tap_q == TAP_AW'(k));
+
+            always_ff @(posedge sys_clk or posedge sys_rst) begin
+                if (sys_rst) coef_we <= 1'b0;
+                else         coef_we <= cw_we_q && (cw_all_q || cw_tap_q == TAP_AW'(k));
+            end
 
             if (k == 0) begin : g_first
                 assign tap[k] = x_q;
@@ -109,16 +136,19 @@ module fir_filter #(
                     .RAM_STYLE (RAM_STYLE)
                 ) u_delay (
                     .sys_clk (sys_clk),
-                    .waddr_i (dly_waddr_q),
-                    .raddr_i (dly_raddr_q),
+                    .waddr_i (dly_waddr_q[k]),
+                    .raddr_i (dly_raddr_q[k]),
                     .d_i     (tap[k-1]),
                     .q_o     (tap[k])
                 );
             end
 
-            // Read one clock ahead: coef[k] at clock t is for the channel of
-            // x_q and tap[k] at clock t, i.e. chan_q at clock t-1.
+            // Read two clocks ahead, through the RAM's output register:
+            // coef[k] at clock t is for the channel of x_q and tap[k] at
+            // clock t, i.e. of x_i at clock t-1, i.e. chan_q at clock t-2.
             if (COEF_RAM) begin : g_coef_ram
+                logic [WIDTH-1:0] coef_rdata, coef_q;
+
                 fir_ram #(
                     .WIDTH     (WIDTH),
                     .DEPTH     (NUM_CHANNELS),
@@ -126,15 +156,19 @@ module fir_filter #(
                 ) u_coef (
                     .sys_clk (sys_clk),
                     .we_i    (coef_we),
-                    .waddr_i (cw_chan_q),
-                    .wdata_i (cw_data_q),
-                    .raddr_i (chan_q),
-                    .rdata_o (coef[k])
+                    .waddr_i (g_cw_chan.cw_chan2_q),
+                    .wdata_i (cw_data2_q),
+                    .raddr_i (chan_q[k]),
+                    .rdata_o (coef_rdata)
                 );
+                always_ff @(posedge sys_clk) begin
+                    coef_q <= coef_rdata;
+                end
+                assign coef[k] = coef_q;
             end else begin : g_coef_reg
                 logic [WIDTH-1:0] coef_q;
                 always_ff @(posedge sys_clk) begin
-                    if (coef_we) coef_q <= cw_data_q;
+                    if (coef_we) coef_q <= cw_data2_q;
                 end
                 assign coef[k] = coef_q;
             end

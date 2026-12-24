@@ -4,7 +4,9 @@
 //   DATA_TYPE "INT":  signed WIDTH x WIDTH -> 2*WIDTH-bit full product.
 //                     LATENCY >= 1; with LATENCY >= 2 the inputs are
 //                     registered too, matching the DSP block input and
-//                     output registers.
+//                     output registers. In logic, up to 3 of the LATENCY
+//                     stages are inside the multiplier instead (see
+//                     fir_mult_logic), with no input registers.
 //   DATA_TYPE "FP32", "FP16": IEEE 754 binary32 / binary16 product, rounded
 //                     to nearest even (see fir_fp_mul). LATENCY >= 3.
 // MULT_STYLE "dsp" or "logic" picks fir_mult_dsp or fir_mult_logic.
@@ -24,7 +26,8 @@ module fir_mul #(
 
     generate
         if (DATA_TYPE == "INT") begin : g_int
-            localparam int IN_REGS = (LATENCY >= 2) ? 1 : 0;
+            localparam int IN_REGS  = (LATENCY >= 2 && MULT_STYLE != "logic") ? 1 : 0;
+            localparam int MULT_LAT = (MULT_STYLE != "logic") ? 1 : (LATENCY >= 3) ? 3 : LATENCY;
 
             logic [2*WIDTH-1:0] ab;
             logic [P_WIDTH-1:0] p;
@@ -36,7 +39,12 @@ module fir_mul #(
             );
 
             if (MULT_STYLE == "logic") begin : g_logic
-                fir_mult_logic #(.A_WIDTH(WIDTH), .B_WIDTH(WIDTH), .SIGNED(1'b1)) u_mult (
+                fir_mult_logic #(
+                    .A_WIDTH (WIDTH),
+                    .B_WIDTH (WIDTH),
+                    .SIGNED  (1'b1),
+                    .LATENCY (MULT_LAT)
+                ) u_mult (
                     .sys_clk (sys_clk),
                     .a_i     (ab[2*WIDTH-1:WIDTH]),
                     .b_i     (ab[WIDTH-1:0]),
@@ -51,7 +59,7 @@ module fir_mul #(
                 );
             end
 
-            fir_pipe #(.WIDTH(P_WIDTH), .DEPTH(LATENCY - 1 - IN_REGS)) u_out (
+            fir_pipe #(.WIDTH(P_WIDTH), .DEPTH(LATENCY - MULT_LAT - IN_REGS)) u_out (
                 .sys_clk (sys_clk),
                 .d_i     (p),
                 .q_o     (p_o)

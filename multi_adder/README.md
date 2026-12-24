@@ -8,6 +8,7 @@ This project is a parameterizable chain of adders. It keeps every adder busy on 
 | `WIDTH` | 8 | Width of the input vector and of every adder |
 | `NUM_ADDERS` | 4 | Number of adders |
 | `NUM_OUTPUTS` | `NUM_ADDERS` | Number of adders, counted from the last, whose MSB drives a pin |
+| `PIPE_INTERVAL` | 0 | A pipeline register between adder k and adder k+1 after every `PIPE_INTERVAL`-th adder (k+1 a multiple of `PIPE_INTERVAL`); 0: none |
 
 ## Clock and reset
  - `sys_clk` is a free-running clock: 50 MHz in normal use, up to the build's Fmax for the energy-per-add benchmark.
@@ -19,6 +20,7 @@ This project is a parameterizable chain of adders. It keeps every adder busy on 
    - adder 0: V(n) + V(n-1)
    - adder 1: V(n) + V(n-1) + V(n-2)
    - adder `NUM_ADDERS`-1: V(n) + V(n-1) + ... + V(n-`NUM_ADDERS`)
+ - With `PIPE_INTERVAL` > 0, the adder after a pipeline register adds V(n) to the previous adder's sum from one clock earlier, so from there on every term is one vector older (e.g. with `PIPE_INTERVAL` = 2, adder 2 is V(n) + V(n-2) + V(n-3) + V(n-4)). The number of adds per clock is the same.
  - Every adder is `WIDTH` bits wide and wraps on overflow (modulo 2^`WIDTH`).
  - `msb_o[j]` is the MSB (bit `WIDTH`-1) of adder `NUM_ADDERS`-`NUM_OUTPUTS`+j, so with the default `NUM_OUTPUTS` = `NUM_ADDERS`, `msb_o[k]` is the MSB of adder k. The MSBs are the only outputs, so the adders are not optimized away while using few pins.
  - Every adder feeds the next, so the last adder depends on all of them. On devices with fewer I/O pins than adders, set `NUM_OUTPUTS` lower: only the last adders drive pins, and none are removed.
@@ -27,10 +29,12 @@ This project is a parameterizable chain of adders. It keeps every adder busy on 
 ### Implementation
 The chain is built in transposed form: adder 0 adds V(n), taken straight from the `data_i` pins, to the stored V(n-1), and every later adder adds V(n) to the registered sum of the adder before it. This gives exactly the sums above while storing only V(n-1) instead of a history of `NUM_ADDERS` + 1 input vectors, and every adder is a single `WIDTH`-bit carry chain ending in a register, so the chain length does not limit Fmax.
 
+`PIPE_INTERVAL` adds a register with no logic between segments of adders. The Fitter can place it anywhere along the route to the next adder, so a long hop between adjacent adders (e.g. across a column of hard blocks) is split in two. It costs `WIDTH` registers per `PIPE_INTERVAL` adders. On Cyclone V and Cyclone 10 GX, where such hops limit Fmax, `PIPE_INTERVAL` = 2 raised it by about 10%, but the registers toggle every clock and raised energy per add at Fmax by 18-25%, so no build uses it. A register after every adder did not fit the 80%-full device, and intervals of 8 or more did not help (see the builds' `build.tcl`).
+
 Resources: `NUM_ADDERS` × `WIDTH` LEs for the adders (each adder register packs into its own LE) plus `WIDTH` registers for V(n-1). For the defaults that is 32 + 8 = 40 LEs, exactly the MAX V 5M40Z. `data_i` is not registered before the adders because that would need another `WIDTH` LEs; as a result the input delay of `data_i` counts against the pin-to-adder-register path.
 
 ## Simulate
-`sim/run.sh` compiles `src/` and `tb/` in Questa from `sim/gen/` and runs the testbench for the default parameters, `WIDTH=2 NUM_ADDERS=1`, `WIDTH=10 NUM_ADDERS=5` and `WIDTH=8 NUM_ADDERS=20 NUM_OUTPUTS=3`. It passes if every run prints `TEST PASSED`. The testbench compares `msb_o` against a model of the sums for directed (all zeros, all ones, alternating) and random input vectors. It needs `QUESTA_ROOTDIR` and `SALT_LICENSE_SERVER`; see [Tool setup](../README.md#tool-setup) in the root README.
+`sim/run.sh` compiles `src/` and `tb/` in Questa from `sim/gen/` and runs the testbench for the default parameters, `WIDTH=2 NUM_ADDERS=1`, `WIDTH=10 NUM_ADDERS=5`, `WIDTH=8 NUM_ADDERS=20 NUM_OUTPUTS=3`, the same with `PIPE_INTERVAL=4`, and `WIDTH=4 NUM_ADDERS=6 PIPE_INTERVAL=1`. It passes if every run prints `TEST PASSED`. The testbench compares `msb_o` against a model of the sums for directed (all zeros, all ones, alternating) and random input vectors. It needs `QUESTA_ROOTDIR` and `SALT_LICENSE_SERVER`; see [Tool setup](../README.md#tool-setup) in the root README.
 
 `tb/multi_adder_power_tb.sv` is not run by `sim/run.sh`. It is the stimulus for power estimation: `synth/build.sh --power-sim` (see [`synth/build.sh`](../synth/build.sh)) runs it on the fitted gate-level netlist of a build, driving random `data_i` for 1000 clocks without checking, and the Power Analyzer takes its toggle rates from the resulting VCD. Without `--power-sim` the builds use vectorless estimates with a 50% input toggle rate ([`multi_adder_power.tcl`](../synth/multi_adder_power.tcl)); see [Power estimation method](../docs/results.md#power-estimation-method) for how the two compare. The two agree within 4%, so the builds report vectorless power, and the power testbench is kept only to reproduce that comparison.
 

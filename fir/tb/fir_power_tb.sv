@@ -2,7 +2,7 @@
 
 // Power stimulus for the gate-level (post-fit) fir netlist: resets, loads
 // one random coefficient per channel into every filter and tap (coef_all_i,
-// NUM_CHANNELS clocks), and drives random samples on data_i for the whole
+// NUM_CHANNELS x COEF_LOAD_CLOCKS clocks), and drives random samples on data_i for the whole
 // run, NUM_CYCLES clocks at CLK_PERIOD_PS, while the simulator records every
 // node to a VCD. No checking: functional correctness is covered by fir_tb.
 // Floating-point samples and coefficients are normal numbers with magnitude
@@ -11,7 +11,7 @@
 // The design parameters must match the build (synth/build.sh passes them);
 // the netlist itself has them built in. The clock starts after SETTLE_PS so
 // the netlist's initial X values settle; the power analysis window starts at
-// SETTLE_PS, so the coefficient load (NUM_CHANNELS clocks) is included in it.
+// SETTLE_PS, so the coefficient load is included in it.
 module fir_power_tb #(
     parameter      DATA_TYPE              = "INT",
     parameter int  MULT_WIDTH             = 18,
@@ -23,6 +23,9 @@ module fir_power_tb #(
     parameter int  NUM_LOGIC_RAM_FILTERS  = 0,
     parameter      LOGIC_RAM_STYLE        = "logic",
     parameter int  NUM_LOGIC_MULT_FILTERS = 0,
+    parameter int  LOGIC_MUL_LATENCY      = (DATA_TYPE == "INT") ? 2 : 3,
+    parameter int  COEF_LOAD_CLOCKS       = 1,
+    parameter int  OUT_WIDTH              = 0,
     parameter int  CLK_PERIOD_PS          = 20000,
     parameter int  NUM_CYCLES             = 1000,
     parameter int  SETTLE_PS              = 100000
@@ -36,6 +39,12 @@ module fir_power_tb #(
     localparam int FILTER_AW = (NUM_FILTERS > 1) ? $clog2(NUM_FILTERS) : 1;
     localparam int TAP_AW    = (NUM_TAPS > 1) ? $clog2(NUM_TAPS) : 1;
     localparam int CHAN_AW   = (NUM_CHANNELS > 1) ? $clog2(NUM_CHANNELS) : 1;
+    localparam int N         = COEF_LOAD_CLOCKS;
+    localparam int FILTER_PW = (FILTER_AW + N - 1) / N;
+    localparam int TAP_PW    = (TAP_AW + N - 1) / N;
+    localparam int CHAN_PW   = (CHAN_AW + N - 1) / N;
+    localparam int COEF_PW   = (W + N - 1) / N;
+    localparam int OUT_W     = (OUT_WIDTH > 0) ? OUT_WIDTH : W;
 
     localparam realtime HALF_PERIOD = CLK_PERIOD_PS * 0.5ps;
 
@@ -44,11 +53,12 @@ module fir_power_tb #(
     logic [W-1:0]         data_i        = '0;
     logic                 coef_we_i     = 1'b0;
     logic                 coef_all_i    = 1'b0;
-    logic [FILTER_AW-1:0] coef_filter_i = '0;
-    logic [TAP_AW-1:0]    coef_tap_i    = '0;
-    logic [CHAN_AW-1:0]   coef_chan_i   = '0;
-    logic [W-1:0]         coef_i        = '0;
-    wire  [W-1:0]         data_o;
+    logic [FILTER_PW-1:0] coef_filter_i = '0;
+    logic [TAP_PW-1:0]    coef_tap_i    = '0;
+    logic [CHAN_PW-1:0]   coef_chan_i   = '0;
+    logic [COEF_PW-1:0]   coef_i        = '0;
+    wire  [OUT_W-1:0]     data_o;
+    logic [W-1:0]         coef_value;
 
     initial begin
         #(SETTLE_PS * 1ps);
@@ -83,13 +93,21 @@ module fir_power_tb #(
         // capturing edge, like data launched by an upstream register.
         @(negedge sys_clk);
         sys_rst = 1'b0;
+        // Each coefficient write field goes out over N clocks, most
+        // significant chunk first, with coef_we_i on the last chunk.
         for (int n = 0; n < NUM_CYCLES; n++) begin
+            int c, j;
+            c = n / N;
+            j = N - 1 - n % N;
             data_i    = rand_value();
-            coef_we_i = (n < NUM_CHANNELS);
-            if (n < NUM_CHANNELS) begin
+            coef_we_i = (c < NUM_CHANNELS) && (j == 0);
+            if (c < NUM_CHANNELS) begin
+                if (j == N - 1) coef_value = rand_value();
                 coef_all_i  = 1'b1;
-                coef_chan_i = CHAN_AW'(n);
-                coef_i      = rand_value();
+                coef_chan_i = CHAN_PW'(64'(CHAN_AW'(c)) >> (j * CHAN_PW));
+                coef_i      = COEF_PW'(64'(coef_value) >> (j * COEF_PW));
+            end else begin
+                coef_all_i = 1'b0;
             end
             @(negedge sys_clk);
         end

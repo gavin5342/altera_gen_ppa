@@ -5,5 +5,7 @@
 set device 5CEFA4M13C6
 set parameters {WIDTH 8 NUM_ADDERS 3690 NUM_OUTPUTS 16}
 # Fit for speed, not 50 MHz, so the reported Fmax is what the adders can reach.
-# A 400 MHz trial fit reached 322.3 MHz.
+# 400 MHz trial fits reached 322.3, 302.8, 319.1 and 313.6 MHz (seeds 1-4).
+# PIPE_INTERVAL 2 reached 340.6, 343.1 and 349.3 MHz (seeds 2-4) but costs
+# energy per add, so it is not used.
 set fit_clock_mhz 305
