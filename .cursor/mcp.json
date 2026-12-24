@@ -2,8 +2,8 @@
   "mcpServers": {
     "quartus-mcp": {
       "type": "stdio",
-      "command": "quartus-mcp",
-      "args": [],
+      "command": "/home/glofts/.nvm/versions/node/v24.15.0/bin/node",
+      "args": ["/home/glofts/.nvm/versions/node/v24.15.0/bin/quartus-mcp"],
       "env": {}
     }
   }
