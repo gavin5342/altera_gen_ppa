@@ -69,6 +69,9 @@ Each build's `sys_clk` is 0.8 × its practical Fmax, the restricted Fmax at the 
 | Cyclone 10 GX | 10CX220YU484E6G | `WIDTH` = 15, `NUM_CHANNELS` = 92 | 636.1 MHz | 508 MHz | [`cyclone10gx_proj/pulse_cnt_10cx220`](../cyclone10gx_proj/pulse_cnt_10cx220/) |
 | Agilex 3 | A3CY065BM12AE6S | `WIDTH` = 15, `NUM_CHANNELS` = 79 | 414.9 MHz (device limit) | 331 MHz | [`agilex3_proj/pulse_cnt_a3cy065`](../agilex3_proj/pulse_cnt_a3cy065/) |
 | Agilex 3 | A3CW135BM16AE6S | `WIDTH` = 15, `NUM_CHANNELS` = 19 | 414.9 MHz (device limit) | 331 MHz | [`agilex3_proj/pulse_cnt_a3cw135`](../agilex3_proj/pulse_cnt_a3cw135/) |
+| Agilex 5E group B | A5EA007BB15AE4S | `WIDTH` = 15, `NUM_CHANNELS` = 39 | 569.5 MHz | 473 MHz | [`agilex5_proj/pulse_cnt_a5ea007`](../agilex5_proj/pulse_cnt_a5ea007/) |
+| Agilex 5E group B | A5EC013BM16AE4S | `WIDTH` = 15, `NUM_CHANNELS` = 19 | 573.7 MHz | 495 MHz | [`agilex5_proj/pulse_cnt_a5ec013`](../agilex5_proj/pulse_cnt_a5ec013/) |
+| Agilex 5E group A | A5EC065AB23AE1V | `WIDTH` = 15, `NUM_CHANNELS` = 59 | 693.5 MHz (device limit) | 552 MHz | [`agilex5_proj/pulse_cnt_a5ec065`](../agilex5_proj/pulse_cnt_a5ec065/) |
 
 ## Ports
 

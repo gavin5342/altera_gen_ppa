@@ -26,6 +26,7 @@ A few representative designs, each with its own testbench, are built for several
 | [`max10_proj/`](max10_proj/) | MAX 10 builds for the 10M02 and 10M50 (`<design>_10m02/`, `<design>_10m50/`) |
 | [`cyclone10gx_proj/`](cyclone10gx_proj/) | Cyclone 10 GX builds for the 10CX220 (`<design>_10cx220/`); Quartus Prime Pro |
 | [`agilex3_proj/`](agilex3_proj/) | Agilex 3 builds for the A3CY065 and A3CW135 (`<design>_a3cy065/`, `<design>_a3cw135/`); Quartus Prime Pro |
+| [`agilex5_proj/`](agilex5_proj/) | Agilex 5 E-Series builds for the A5EA007 and A5EC013 (group B) and A5EC065 (group A) (`<design>_a5ea007/`, `<design>_a5ec013/`, `<design>_a5ec065/`); Quartus Prime Pro |
 | [`docs/`](docs/) | Results page, data, plots and the scripts that generate them |
 
 Designs are family-independent: RTL and testbenches live once at the top level, and each `<family>_proj/<design>_<device>/synth/build.tcl` sets only the device and design parameters for one build.  Everything shared between builds is in [`synth/`](synth/); build with `synth/build.sh <family>_proj/<design>_<device>`.
@@ -48,7 +49,7 @@ Two Quartus editions are used, because no single edition supports every family:
 | Families | Quartus | Environment |
 | --- | --- | --- |
 | MAX V, Cyclone IV E, Cyclone V, MAX 10 | Quartus Prime Lite 25.1std | `source setup_env.sh` |
-| Cyclone 10 GX, Agilex 3 | Quartus Prime Pro 26.3 | `source setup_env_pro.sh` |
+| Cyclone 10 GX, Agilex 3, Agilex 5 | Quartus Prime Pro 26.3 | `source setup_env_pro.sh` |
 
 `setup_env_pro.sh` is the same as `setup_env.sh` except that `QUARTUS_ROOTDIR` points at the Pro install (e.g. `/opt/altera/qpro_26_3/quartus`); it keeps the same Questa and license settings, and is also ignored by git. Source the one that matches the build's family before running `synth/build.sh`.
 

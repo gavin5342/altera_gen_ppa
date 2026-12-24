@@ -53,6 +53,9 @@ Resources: `NUM_ADDERS` × `WIDTH` LEs for the adders (each adder register packs
 | Cyclone 10 GX | 10CX220YU484E6G | `WIDTH` = 8, `NUM_ADDERS` = 15900, `NUM_OUTPUTS` = 16 | [`cyclone10gx_proj/multi_adder_10cx220`](../cyclone10gx_proj/multi_adder_10cx220/) |
 | Agilex 3 | A3CY065BM12AE6S | `WIDTH` = 8, `NUM_ADDERS` = 4680, `NUM_OUTPUTS` = 16 | [`agilex3_proj/multi_adder_a3cy065`](../agilex3_proj/multi_adder_a3cy065/) |
 | Agilex 3 | A3CW135BM16AE6S | `WIDTH` = 8, `NUM_ADDERS` = 9150, `NUM_OUTPUTS` = 16 | [`agilex3_proj/multi_adder_a3cw135`](../agilex3_proj/multi_adder_a3cw135/) |
+| Agilex 5E group B | A5EA007BB15AE4S | `WIDTH` = 8, `NUM_ADDERS` = 4678, `NUM_OUTPUTS` = 16 | [`agilex5_proj/multi_adder_a5ea007`](../agilex5_proj/multi_adder_a5ea007/) |
+| Agilex 5E group B | A5EC013BM16AE4S | `WIDTH` = 8, `NUM_ADDERS` = 9356, `NUM_OUTPUTS` = 16 | [`agilex5_proj/multi_adder_a5ec013`](../agilex5_proj/multi_adder_a5ec013/) |
+| Agilex 5E group A | A5EC065AB23AE1V | `WIDTH` = 8, `NUM_ADDERS` = 44440, `NUM_OUTPUTS` = 16 | [`agilex5_proj/multi_adder_a5ec065`](../agilex5_proj/multi_adder_a5ec065/) |
 
 ## Ports
 
